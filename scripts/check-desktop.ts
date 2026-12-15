@@ -146,7 +146,43 @@ try {
   check('back and forward move the app too', true)
   await shoot('play')
 
-  const chat = page.getByRole('complementary', { name: 'Chat' })
+  const chatPage = app.windows().find((w) => w.url().endsWith('/chat.html'))
+  if (!chatPage) throw new Error('The chat view is missing')
+  chatPage.on('pageerror', (e) => errors.push(e.message))
+  check(
+    'prototypes can’t reach the agents',
+    (await page.evaluate(
+      () => !JSON.stringify(Object.keys(window)).includes('protolingChat'),
+    )) &&
+      (await page.evaluate(
+        () => !('chat' in (window as unknown as { protoling: object }).protoling),
+      )),
+  )
+  check(
+    'chat loads no prototype code',
+    await chatPage.evaluate(
+      () =>
+        !performance
+          .getEntriesByType('resource')
+          .some((r) => r.name.includes('/projects/') || r.name.includes('routeTree')),
+    ),
+  )
+  const pages = app.windows().length
+  await app.evaluate(({ shell }) => {
+    shell.openExternal = async () => {}
+  })
+  await chatPage.evaluate(() => {
+    window.open('/orbit/today')
+    location.href = '/orbit/today'
+  })
+  await chatPage.waitForTimeout(500)
+  check(
+    'the chat view never opens a prototype',
+    chatPage.url().endsWith('/chat.html') && app.windows().length === pages,
+  )
+  // Playwright keeps waiting for the blocked navigation until the next one.
+  await chatPage.reload()
+  const chat = chatPage.getByRole('main', { name: 'Chat' })
   const message = chat.getByRole('textbox', { name: 'Message' })
   const ask = async (text: string) => {
     await message.fill(text)
@@ -165,7 +201,7 @@ try {
   await shoot('chat')
   await ask('wait')
   await chat.getByText('Waiting').waitFor()
-  await page.reload()
+  await chatPage.reload()
   await chat.getByText('Waiting').waitFor()
   check('a reply in progress survives a reload', true)
   await chat.getByRole('button', { name: 'Stop' }).click()

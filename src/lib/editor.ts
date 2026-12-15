@@ -27,6 +27,9 @@ interface EditorState {
   toggleChat: () => void
   chatWidth: number
   setChatWidth: (width: number) => void
+  /** The opening animation is still covering the window. */
+  booting: boolean
+  setBooting: (booting: boolean) => void
   commandOpen: boolean
   setCommandOpen: (open: boolean) => void
   phoneDialogOpen: boolean
@@ -101,6 +104,8 @@ export const useEditor = create<EditorState>((set, get) => ({
   setSidebarWidth: (width) => set({ sidebarWidth: clamp(width, sidebarLimits) }),
   toggleChat: () => set({ chatOpen: !get().chatOpen }),
   setChatWidth: (width) => set({ chatWidth: clamp(width, chatLimits) }),
+  booting: false,
+  setBooting: (booting) => set({ booting }),
   commandOpen: false,
   setCommandOpen: (commandOpen) => set({ commandOpen }),
   phoneDialogOpen: false,

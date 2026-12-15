@@ -5,6 +5,7 @@ import { PreviewCard } from '@/components/project/PreviewCard'
 import { Toolbar } from '@/components/shell/Toolbar'
 import { Button } from '@/components/ui/button'
 import { projectBoards } from '@/lib/boards'
+import { useChatContext } from '@/lib/chat'
 import { findProject, useProjectEntry, useWorkspace } from '@/lib/workspace/store'
 
 export const Route = createFileRoute('/_app/p/$project/')({
@@ -17,6 +18,7 @@ export const Route = createFileRoute('/_app/p/$project/')({
 function ProjectPage() {
   const { project: slug } = Route.useParams()
   const entry = useProjectEntry(slug)
+  useChatContext(slug)
   // Only one card plays at a time.
   const [active, setActive] = useState<string | null>(null)
   const activate = (id: string) => (on: boolean) =>

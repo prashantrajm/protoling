@@ -1,10 +1,11 @@
 import { useCanGoBack, useLocation, useRouter } from '@tanstack/react-router'
 import { ChevronLeft, ChevronRight, MessageCircle, PanelLeft } from 'lucide-react'
 import { type PointerEvent, type ReactNode, useEffect, useState } from 'react'
-import { ChatPanel } from '@/components/chat/ChatPanel'
 import { desktop, type PageState, useCommand } from '@/lib/desktop'
 import { sidebarLimits, useEditor } from '@/lib/editor'
+import { useOverlayPadding } from '@/lib/overlay'
 import { AppSidebar } from './AppSidebar'
+import { ChatSlot } from './ChatSlot'
 import { ContextMenuHost } from './Menu'
 import { ToolButton, ToolbarSlot } from './Toolbar'
 
@@ -15,8 +16,13 @@ import { ToolButton, ToolbarSlot } from './Toolbar'
 export function AppShell({ children }: { children: ReactNode }) {
   const open = useEditor((s) => s.sidebarOpen)
   const width = useEditor((s) => s.sidebarWidth)
+  const chatOpen = useEditor((s) => s.chatOpen)
   const [slot, setSlot] = useState<HTMLElement | null>(null)
   useDesktopSync()
+  const covered = useOverlayPadding().right - 8
+  useEffect(() => {
+    document.documentElement.style.setProperty('--pl-covered', `${covered}px`)
+  }, [covered])
 
   return (
     <ToolbarSlot value={slot}>
@@ -39,12 +45,12 @@ export function AppShell({ children }: { children: ReactNode }) {
             {desktop && <ChatToggle />}
           </header>
           <main
-            className={`mb-2 mr-2 flex min-h-0 flex-1 overflow-hidden rounded-xl border bg-background ${open ? '' : 'ml-2'}`}
+            className={`mb-2 mr-2 min-h-0 flex-1 overflow-hidden rounded-xl border bg-background ${open ? '' : 'ml-2'}`}
           >
-            <div className="min-w-0 flex-1">{children}</div>
-            {desktop && <ChatPanel />}
+            {children}
           </main>
         </div>
+        {desktop && chatOpen && <ChatSlot />}
       </div>
       <ContextMenuHost />
     </ToolbarSlot>

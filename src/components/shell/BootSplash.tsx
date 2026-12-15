@@ -6,7 +6,8 @@ import {
   useMotionValue,
   useTransform,
 } from 'motion/react'
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
+import { useEditor } from '@/lib/editor'
 
 // Shown once per browser session, on the host only (never in a mini app,
 // a preview link or a share build). Skipped for automation (`snap`) and
@@ -28,6 +29,8 @@ function shouldShow() {
 
 export function BootSplash() {
   const [open, setOpen] = useState(shouldShow)
+  const setBooting = useEditor((s) => s.setBooting)
+  useLayoutEffect(() => setBooting(open), [open, setBooting])
 
   useEffect(() => {
     if (!open) return

@@ -1,36 +1,35 @@
-import { useParams } from '@tanstack/react-router'
 import { ArrowUp, ChevronDown, RefreshCw, Square, SquarePen } from 'lucide-react'
-import { type PointerEvent, useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { MenuButton } from '@/components/shell/Menu'
 import { ToolButton, toolButton } from '@/components/shell/Toolbar'
-import { type AgentId, type AgentInfo, useChat, useChatView } from '@/lib/chat'
-import { desktop } from '@/lib/desktop'
-import { chatLimits, useEditor } from '@/lib/editor'
 import { cn } from '@/lib/utils'
-import { useProjectEntry } from '@/lib/workspace/store'
+import {
+  type AgentId,
+  type AgentInfo,
+  api,
+  type ChatContext,
+  useChat,
+  useLookingAt,
+} from './api'
 import { Message } from './Message'
 
 const agentKey = 'protoling:agent'
 
 /** Chat with the Claude Code or Codex already on this computer. */
-export function ChatPanel() {
-  const open = useEditor((s) => s.chatOpen)
-  const width = useEditor((s) => s.chatWidth)
-  if (!open) return null
+export function Chat() {
+  const context = useLookingAt()
   return (
-    <aside
+    <main
       aria-label="Chat"
-      className="relative flex shrink-0 flex-col border-l bg-background"
-      style={{ width }}
+      className="flex h-full flex-col overflow-hidden rounded-xl border bg-background text-[13px]"
     >
-      <ResizeHandle />
-      <Conversation />
-    </aside>
+      {context && <Conversation context={context} />}
+    </main>
   )
 }
 
-function Conversation() {
-  const { project = '' } = useParams({ strict: false }) as { project?: string }
+function Conversation({ context }: { context: ChatContext }) {
+  const project = context.project ?? ''
   const chat = useChat(project)
   const { agents, refresh } = useAgents()
   const [preferred, setPreferred] = useState(
@@ -47,7 +46,7 @@ function Conversation() {
     localStorage.setItem(agentKey, id)
     setPreferred(id)
     // A conversation belongs to the agent that had it.
-    if (chat?.agent && chat.agent !== id) desktop?.chat.clear(project)
+    if (chat?.agent && chat.agent !== id) api.clear(project)
   }
 
   if (!agents || !chat) return null
@@ -77,7 +76,7 @@ function Conversation() {
           <span className="pl-2 font-medium">Chat</span>
         )}
         {chat.messages.length > 0 && (
-          <ToolButton label="New chat" onClick={() => desktop?.chat.clear(project)}>
+          <ToolButton label="New chat" onClick={() => api.clear(project)}>
             <SquarePen />
           </ToolButton>
         )}
@@ -85,10 +84,10 @@ function Conversation() {
 
       {agent ? (
         <>
-          <Messages key={project} chat={chat} />
+          <Messages key={project} chat={chat} project={project} />
           <Composer
             key={`composer-${project}`}
-            project={project}
+            context={context}
             agent={agent}
             running={chat.running}
           />
@@ -103,13 +102,19 @@ function Conversation() {
 function useAgents() {
   const [agents, setAgents] = useState<AgentInfo[] | null>(null)
   const refresh = useCallback(async () => {
-    setAgents((await desktop?.chat.agents()) ?? [])
+    setAgents(await api.agents())
   }, [])
   useEffect(() => void refresh(), [refresh])
   return { agents, refresh }
 }
 
-function Messages({ chat }: { chat: NonNullable<ReturnType<typeof useChat>> }) {
+function Messages({
+  chat,
+  project,
+}: {
+  chat: NonNullable<ReturnType<typeof useChat>>
+  project: string
+}) {
   const list = useRef<HTMLDivElement>(null)
   const pinned = useRef(true)
 
@@ -120,7 +125,7 @@ function Messages({ chat }: { chat: NonNullable<ReturnType<typeof useChat>> }) {
     if (el && pinned.current) el.scrollTop = el.scrollHeight
   }, [chat])
 
-  if (chat.messages.length === 0) return <Welcome />
+  if (chat.messages.length === 0) return <Welcome project={project} />
   return (
     <div
       ref={list}
@@ -141,8 +146,7 @@ function Messages({ chat }: { chat: NonNullable<ReturnType<typeof useChat>> }) {
   )
 }
 
-function Welcome() {
-  const { project } = useParams({ strict: false }) as { project?: string }
+function Welcome({ project }: { project: string }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col justify-end px-4 pb-3 text-muted-foreground">
       <p className="text-[14px] font-medium text-foreground">
@@ -158,20 +162,19 @@ function Welcome() {
 }
 
 function Composer({
-  project,
+  context,
   agent,
   running,
 }: {
-  project: string
+  context: ChatContext
   agent: AgentInfo
   running: boolean
 }) {
+  const project = context.project ?? ''
   // Kept for the session: the page can reload while you type.
   const draftKey = `protoling:draft:${project}`
   const [text, setText] = useState(() => sessionStorage.getItem(draftKey) ?? '')
   const input = useRef<HTMLTextAreaElement>(null)
-  const view = useChatView((s) => s.view)
-  const name = useProjectEntry(project)?.project?.name ?? project
 
   const update = (next: string) => {
     setText(next)
@@ -187,16 +190,14 @@ function Composer({
 
   const send = () => {
     if (running || !text.trim()) return
-    desktop?.chat.send(project, agent.id, text.trim(), {
-      ...view,
-      project: project || undefined,
-    })
+    api.send(project, agent.id, text.trim())
     update('')
   }
 
-  const looking = [view.screen ?? view.board ?? name, view.variant].filter(
-    (part) => part && part !== 'Default',
-  )
+  const looking = [
+    context.screen ?? context.board ?? context.name,
+    context.variant,
+  ].filter((part) => part && part !== 'Default')
 
   return (
     <div className="shrink-0 p-2.5 pt-1">
@@ -227,7 +228,7 @@ function Composer({
             <button
               type="button"
               aria-label="Stop"
-              onClick={() => desktop?.chat.stop(project)}
+              onClick={() => api.stop(project)}
               className="grid size-7 shrink-0 place-items-center rounded-lg bg-foreground/10 hover:bg-foreground/15"
             >
               <Square className="size-3 fill-current" />
@@ -298,23 +299,5 @@ function NoAgent({
         Check again
       </button>
     </div>
-  )
-}
-
-function ResizeHandle() {
-  const setWidth = useEditor((s) => s.setChatWidth)
-  const drag = (event: PointerEvent<HTMLDivElement>) => {
-    if (!event.currentTarget.hasPointerCapture(event.pointerId)) return
-    const right = event.currentTarget.parentElement?.getBoundingClientRect().right ?? 0
-    setWidth(right - event.clientX)
-  }
-  return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: resizing is optional and pointer-only, as in other desktop apps
-    <div
-      className="absolute inset-y-0 -left-[3px] z-20 w-[6px] cursor-col-resize"
-      onPointerDown={(event) => event.currentTarget.setPointerCapture(event.pointerId)}
-      onPointerMove={drag}
-      onDoubleClick={() => setWidth(chatLimits.initial)}
-    />
   )
 }

@@ -1,5 +1,6 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { Toolbar } from '@/components/shell/Toolbar'
+import { useChatContext } from '@/lib/chat'
 import { useWorkspace } from '@/lib/workspace/store'
 
 export const Route = createFileRoute('/_app/')({
@@ -11,6 +12,7 @@ export const Route = createFileRoute('/_app/')({
 })
 
 function Empty() {
+  useChatContext('')
   return (
     <div className="h-full overflow-y-auto px-8">
       <Toolbar title="Protoling" />

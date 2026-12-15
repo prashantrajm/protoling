@@ -2,7 +2,7 @@ import { Check, CircleSlash, LoaderCircle } from 'lucide-react'
 import { memo } from 'react'
 import Markdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-import type { ChatMessage, ChatPart } from '@/lib/chat'
+import type { ChatMessage, ChatPart } from './api'
 
 export function Message({
   message,

@@ -2,6 +2,7 @@ import { createContext, type ReactNode, useContext } from 'react'
 import { createPortal } from 'react-dom'
 import { Kbd } from '@/components/ui/kbd'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { useOverlayPadding } from '@/lib/overlay'
 import { cn } from '@/lib/utils'
 
 /** Where the open page's title and controls go in the window's title bar. */
@@ -50,6 +51,7 @@ export function ToolButton({
   disabled?: boolean
   children: ReactNode
 }) {
+  const padding = useOverlayPadding()
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -64,7 +66,7 @@ export function ToolButton({
           {children}
         </button>
       </TooltipTrigger>
-      <TooltipContent className="flex items-center gap-2">
+      <TooltipContent collisionPadding={padding} className="flex items-center gap-2">
         {label}
         {shortcut && <Kbd>{shortcut}</Kbd>}
       </TooltipContent>

@@ -17,10 +17,13 @@ import {
   shell,
   type UtilityProcess,
   utilityProcess,
+  type WebContents,
+  WebContentsView,
 } from 'electron'
 import { detectAgents } from './agents.ts'
 import type { AgentId, ChatContext, Command, PageState } from './api.ts'
 import { Chats } from './chat.ts'
+import { cleanContext } from './chat-context.ts'
 import type { ServerMessage } from './server.ts'
 
 const mac = process.platform === 'darwin'
@@ -33,6 +36,8 @@ let server: UtilityProcess | null = null
 let origin = ''
 let phoneAccess = false
 let chats: Chats | null = null
+let chatView: WebContentsView | null = null
+let context: ChatContext = {}
 let mainWindow: BrowserWindow | null = null
 let page: PageState = {
   theme: 'system',
@@ -132,6 +137,8 @@ function openMainWindow() {
   window.once('ready-to-show', () => window.show())
   window.on('close', () => saveBounds(window.getNormalBounds()))
   window.on('closed', () => {
+    chatView?.webContents.close()
+    chatView = null
     mainWindow = null
   })
   const sendFullScreen = () =>
@@ -139,20 +146,64 @@ function openMainWindow() {
   window.on('enter-full-screen', sendFullScreen)
   window.on('leave-full-screen', sendFullScreen)
   window.webContents.on('did-finish-load', sendFullScreen)
-  // Text gets the standard editing menu. The page handles its own right-clicks.
-  window.webContents.on('context-menu', (_, { isEditable, selectionText }) => {
-    if (isEditable)
-      Menu.buildFromTemplate([
-        { role: 'cut' },
-        { role: 'copy' },
-        { role: 'paste' },
-        { type: 'separator' },
-        { role: 'selectAll' },
-      ]).popup({ window })
-    else if (selectionText.trim())
-      Menu.buildFromTemplate([{ role: 'copy' }]).popup({ window })
-  })
+  addTextMenu(window.webContents)
   void window.loadURL(origin)
+}
+
+/** Text gets the standard editing menu. Pages handle their other right-clicks. */
+function addTextMenu(contents: WebContents) {
+  contents.on('context-menu', (_, { isEditable, selectionText }) => {
+    const items: MenuItemConstructorOptions[] = isEditable
+      ? [
+          { role: 'cut' },
+          { role: 'copy' },
+          { role: 'paste' },
+          { type: 'separator' },
+          { role: 'selectAll' },
+        ]
+      : selectionText.trim()
+        ? [{ role: 'copy' }]
+        : []
+    if (items.length) Menu.buildFromTemplate(items).popup()
+  })
+}
+
+/**
+ * Chat can start agents that edit files, so it gets its own view, bridge and
+ * storage. Prototypes run in the main page and have no way to reach it.
+ */
+function placeChat(bounds: Rectangle | null) {
+  if (!mainWindow) return
+  if (!chatView) {
+    if (!bounds) return
+    chatView = new WebContentsView({
+      webPreferences: {
+        ...windowOptions.webPreferences,
+        partition: 'persist:chat',
+        preload: path.join(root, 'desktop', 'chat-preload.cjs'),
+      },
+    })
+    chatView.webContents.session.setPermissionRequestHandler((_, __, allow) =>
+      allow(false),
+    )
+    chatView.setBackgroundColor('#00000000')
+    chatView.setBorderRadius(12)
+    chatView.setVisible(false)
+    addTextMenu(chatView.webContents)
+    // Links in replies open in the browser. A prototype opened from here could
+    // reach the chat, so this view never shows any other page.
+    chatView.webContents.setWindowOpenHandler(({ url }) => {
+      openOutside(url)
+      return { action: 'deny' }
+    })
+    chatView.webContents.on('will-navigate', (event) => {
+      if (event.url !== `${origin}/chat.html`) event.preventDefault()
+    })
+    mainWindow.contentView.addChildView(chatView)
+    void chatView.webContents.loadURL(`${origin}/chat.html`)
+  } else if (bounds && !chatView.getVisible()) chatView.webContents.focus()
+  if (bounds) chatView.setBounds(bounds)
+  chatView.setVisible(bounds !== null)
 }
 
 const boundsFile = () => path.join(app.getPath('userData'), 'window.json')
@@ -182,11 +233,17 @@ function saveBounds(bounds: Rectangle) {
 }
 
 function listenToPage() {
-  // Only the main window's own page may ask; never a prototype in a frame.
-  const trusted = (event: IpcMainEvent | IpcMainInvokeEvent) =>
-    event.sender === mainWindow?.webContents &&
+  const from = (
+    contents: WebContents | undefined,
+    event: IpcMainEvent | IpcMainInvokeEvent,
+  ) =>
+    event.sender === contents &&
     event.senderFrame === event.sender.mainFrame &&
     isOwn(event.senderFrame?.url ?? '')
+  // The main page also runs prototypes, so it only gets harmless requests.
+  const trusted = (event: IpcMainEvent) => from(mainWindow?.webContents, event)
+  const trustedChat = (event: IpcMainEvent | IpcMainInvokeEvent) =>
+    from(chatView?.webContents, event)
 
   ipcMain.on('state', (event, next: PageState) => {
     if (!trusted(event)) return
@@ -196,25 +253,44 @@ function listenToPage() {
     buildMenu()
   })
 
+  ipcMain.on('context', (event, next: unknown) => {
+    if (!trusted(event)) return
+    context = cleanContext(next)
+    chatView?.webContents.send('context', context)
+  })
+  ipcMain.on('place-chat', (event, bounds: Rectangle | null) => {
+    if (!trusted(event)) return
+    if (!bounds) return placeChat(null)
+    const { x, y, width, height } = bounds
+    if (![x, y, width, height].every(Number.isFinite)) return
+    placeChat({
+      x: Math.round(x),
+      y: Math.round(y),
+      width: Math.round(width),
+      height: Math.round(height),
+    })
+  })
+
   const all = new Chats(root, path.join(app.getPath('userData'), 'chats.json'), (chat) =>
-    mainWindow?.webContents.send('chat', chat),
+    chatView?.webContents.send('chat', chat),
   )
   chats = all
-  ipcMain.handle('chat:agents', (event) => (trusted(event) ? detectAgents() : []))
+  ipcMain.handle('chat:agents', (event) => (trustedChat(event) ? detectAgents() : []))
+  ipcMain.handle('chat:context', (event) => (trustedChat(event) ? context : {}))
   ipcMain.handle('chat:get', (event, key: string) =>
-    trusted(event) ? all.get(key) : null,
+    trustedChat(event) ? all.get(key) : null,
   )
-  ipcMain.on(
-    'chat:send',
-    (event, key: string, agent: AgentId, text: string, context: ChatContext) => {
-      if (trusted(event)) void all.send(key, agent, text, context)
-    },
-  )
+  ipcMain.on('chat:send', (event, key: string, agent: AgentId, text: string) => {
+    // The project can change between typing and sending; the key decides.
+    const about =
+      (context.project ?? '') === key ? context : { project: key || undefined }
+    if (trustedChat(event)) void all.send(key, agent, text, about)
+  })
   ipcMain.on('chat:stop', (event, key: string) => {
-    if (trusted(event)) all.stop(key)
+    if (trustedChat(event)) all.stop(key)
   })
   ipcMain.on('chat:clear', (event, key: string) => {
-    if (trusted(event)) all.clear(key)
+    if (trustedChat(event)) all.clear(key)
   })
 
   ipcMain.on('reveal', (event, relative: string) => {
@@ -272,6 +348,7 @@ async function setPhoneAccess(on: boolean) {
     await stopServer()
     await startServer()
     if (here) await mainWindow?.loadURL(origin + here.pathname + here.search)
+    void chatView?.webContents.loadURL(`${origin}/chat.html`)
   } catch (error) {
     dialog.showErrorBox('Could not restart the local server', String(error))
   }
@@ -294,7 +371,11 @@ function buildMenu(phoneEnabled = true) {
   ): MenuItemConstructorOptions => ({
     id,
     label,
-    click: () => mainWindow?.webContents.send('command', id),
+    click: () => {
+      // These open something to type in, and chat may have the keyboard.
+      if (id === 'search' || id === 'phone') mainWindow?.webContents.focus()
+      mainWindow?.webContents.send('command', id)
+    },
     ...more,
   })
   const onBoard = page.view === 'board'

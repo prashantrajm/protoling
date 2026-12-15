@@ -64,20 +64,27 @@ export interface Chat {
 
 /** What's on screen when a message is sent. */
 export interface ChatContext {
+  /** Folder name. */
   project?: string
+  /** Display name. */
+  name?: string
   board?: string
   screen?: string
   file?: string
   variant?: string
 }
 
+/** `window.protolingChat`, in the chat's own view only. */
 export interface ChatApi {
   agents: () => Promise<AgentInfo[]>
   get: (key: string) => Promise<Chat>
-  send: (key: string, agent: AgentId, text: string, context: ChatContext) => void
+  /** What the main window shows. It's sent along with each message. */
+  context: () => Promise<ChatContext>
+  send: (key: string, agent: AgentId, text: string) => void
   stop: (key: string) => void
   clear: (key: string) => void
   onChange: (listener: (chat: Chat) => void) => () => void
+  onContext: (listener: (context: ChatContext) => void) => () => void
 }
 
 export interface DesktopApi {
@@ -87,5 +94,9 @@ export interface DesktopApi {
   setState: (state: PageState) => void
   /** Shows a file or folder inside projects/ in Finder. */
   reveal: (path: string) => void
-  chat: ChatApi
+  setContext: (context: ChatContext) => void
+  /** Where to show the chat view, or null to hide it. */
+  placeChat: (
+    bounds: { x: number; y: number; width: number; height: number } | null,
+  ) => void
 }

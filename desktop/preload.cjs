@@ -1,4 +1,5 @@
-// The only bridge between the page and the desktop app; see api.ts.
+// The main page's bridge; see DesktopApi in api.ts. Prototypes run in that page,
+// so nothing here may change files or start programs. Chat has its own.
 // CommonJS because sandboxed preload scripts can't be modules.
 const { contextBridge, ipcRenderer } = require('electron')
 
@@ -14,13 +15,6 @@ contextBridge.exposeInMainWorld('protoling', {
   onFullScreen: listen('full-screen'),
   setState: (state) => ipcRenderer.send('state', state),
   reveal: (path) => ipcRenderer.send('reveal', path),
-  chat: {
-    agents: () => ipcRenderer.invoke('chat:agents'),
-    get: (key) => ipcRenderer.invoke('chat:get', key),
-    send: (key, agent, text, context) =>
-      ipcRenderer.send('chat:send', key, agent, text, context),
-    stop: (key) => ipcRenderer.send('chat:stop', key),
-    clear: (key) => ipcRenderer.send('chat:clear', key),
-    onChange: listen('chat'),
-  },
+  setContext: (context) => ipcRenderer.send('context', context),
+  placeChat: (bounds) => ipcRenderer.send('place-chat', bounds),
 })

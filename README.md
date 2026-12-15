@@ -222,7 +222,7 @@ Each message includes which project, screen and variant you're looking at, so "m
 
 Agents started from chat can read files and change anything in `projects/`, and are refused elsewhere. Claude Code can also run `bun run snap`, `typecheck` and `lint`; Codex runs commands in its own sandbox, where `snap` doesn't work. Your own Claude Code and Codex settings still apply and can allow more.
 
-Prototypes run inside Protoling's window, so only open projects you trust, as you would with any code you run.
+Chat runs in its own view, separate from your prototypes, so a prototype can't start an agent or read your conversations. A project is still code that runs on your computer, and agents read its files, so only open projects you trust.
 
 ## Working with coding agents
 
@@ -277,7 +277,8 @@ desktop/               the Electron app: window, menu and local server
 src/
   runtime/             the API prototypes import from @/runtime
   components/app/      the host around every mini app: device, safe areas, phone menu
-  components/          play, boards, chat, shell, ui (shadcn)
+  chat/                the desktop chat view, kept apart from prototypes
+  components/          boards, project, shell, ui (shadcn)
   lib/                 devices, motion maths, handoff, boards, workspace
   routes/host/         Protoling's own pages
 scripts/snap.ts        render app states to PNGs

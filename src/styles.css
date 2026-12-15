@@ -247,6 +247,16 @@ html.desktop :is(input, textarea, pre, code, [contenteditable]) {
   user-select: text;
 }
 
+/* The chat view covers the right side, so centre things in what's left. */
+html.desktop [data-slot="dialog-content"] {
+  left: calc((100vw - var(--pl-covered, 0px)) / 2);
+  max-width: min(520px, calc(100vw - var(--pl-covered, 0px) - 32px));
+}
+html.desktop [data-sonner-toaster] {
+  /* biome-ignore lint/complexity/noImportantStyles: the toaster sets its position inline */
+  left: calc((100vw - var(--pl-covered, 0px)) / 2) !important;
+}
+
 /* Bars that move the window, except where there's something to click. */
 html.desktop-mac .pl-titlebar {
   -webkit-app-region: drag;

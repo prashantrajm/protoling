@@ -12,6 +12,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { type MenuEntry, useContextMenu } from '@/lib/menu'
+import { useOverlayPadding } from '@/lib/overlay'
 
 const surface =
   'w-auto min-w-52 rounded-xl border border-border bg-popover p-1.5 shadow-[0_12px_40px_rgba(0,0,0,0.22)] ring-0'
@@ -32,12 +33,18 @@ export function MenuButton({
   align?: 'start' | 'end'
   children: ReactNode
 }) {
+  const padding = useOverlayPadding()
   return (
     <DropdownMenu>
       <DropdownMenuTrigger aria-label={label} className={className}>
         {children}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align={align} sideOffset={6} className={surface}>
+      <DropdownMenuContent
+        align={align}
+        sideOffset={6}
+        collisionPadding={padding}
+        className={surface}
+      >
         <LazyEntries entries={entries} />
       </DropdownMenuContent>
     </DropdownMenu>
@@ -49,6 +56,7 @@ function LazyEntries({ entries }: { entries: () => MenuEntry[] }) {
 }
 
 function Entries({ entries }: { entries: MenuEntry[] }) {
+  const padding = useOverlayPadding()
   // Keep labels lined up when only some entries have an icon.
   const icons = entries.some((e) => e !== 'separator' && e.icon)
   return entries.map((entry, i) => {
@@ -67,7 +75,11 @@ function Entries({ entries }: { entries: MenuEntry[] }) {
         <DropdownMenuSub key={entry.label}>
           <DropdownMenuSubTrigger className={item}>{content}</DropdownMenuSubTrigger>
           <DropdownMenuPortal>
-            <DropdownMenuSubContent sideOffset={8} className={`${surface} min-w-40`}>
+            <DropdownMenuSubContent
+              collisionPadding={padding}
+              sideOffset={8}
+              className={`${surface} min-w-40`}
+            >
               <Entries entries={entry.submenu} />
             </DropdownMenuSubContent>
           </DropdownMenuPortal>
@@ -103,6 +115,7 @@ export function contextMenu(entries: () => MenuEntry[]) {
 
 export function ContextMenuHost() {
   const { menu, close } = useContextMenu()
+  const padding = useOverlayPadding()
   if (!menu) return null
   return (
     <DropdownMenu
@@ -115,6 +128,7 @@ export function ContextMenuHost() {
       </DropdownMenuTrigger>
       <DropdownMenuContent
         sideOffset={2}
+        collisionPadding={padding}
         className={surface}
         onCloseAutoFocus={(event) => event.preventDefault()}
       >
