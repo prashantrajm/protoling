@@ -67,6 +67,8 @@ export function MiniAppFrame({
         width: device.width,
         height: device.height,
         borderRadius: device.radius,
+        // Rounded overflow alone lets blurred layers bleed past the corners.
+        clipPath: `inset(0 round ${device.radius}px)`,
         containerType: 'size',
         ...style,
       }}

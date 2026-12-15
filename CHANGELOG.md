@@ -29,6 +29,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Blurred bars no longer glow past the phone's rounded corners.
 - Choosing another screen of the app you're already playing, for example from ⌘K, now goes to it.
 - Going back from a screen opened directly (no history to return to) no longer carries that screen's own query params, like `?task=`, to its parent. Variant choices (`?v=`) are kept.
 

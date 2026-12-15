@@ -254,6 +254,9 @@ function PlayPage() {
                   width: device.width,
                   height: device.height,
                   transform: `scale(${scale})`,
+                  // Solid, so it hides nothing. It makes the browser draw the app
+                  // as one layer; otherwise blurs bleed past the corners.
+                  maskImage: 'linear-gradient(#000, #000)',
                 }}
               />
             </div>
