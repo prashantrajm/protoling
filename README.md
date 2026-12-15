@@ -193,6 +193,7 @@ A deployed share build is public to anyone with the link. For confidential work,
 | --- | --- |
 | **Play** | The whole app on a phone frame. Tap through it like the real thing. The URL follows the app, so any state is a shareable link. |
 | **Boards** | App states side by side, each one live. Every project gets **All screens** automatically; arrows show which screen presents which, taken from the routes. Curated boards (`boards/*.ts`) put, say, three variants of one screen next to each other. |
+| **Designs** | Try ideas as plain HTML on a canvas. See [Designs](#designs). |
 | **Chat** | Ask Claude Code or Codex to change what you're looking at (desktop app). See [Chat](#chat). |
 | **Phone** | The app full screen on a real device. |
 
@@ -214,13 +215,21 @@ A deployed share build is public to anyone with the link. For confidential work,
 
 Slow motion applies to timings that come from `useMotion()` and presentation transitions. Transitions written as literals inside a screen run at normal speed.
 
+## Designs
+
+Every project has a **Designs** canvas for trying ideas before building them. A design is one HTML file in `projects/<name>/designs/`, so you, an agent or any editor can make one, and it appears on the canvas as soon as it's saved. Drag and resize designs in the desktop app; their places are kept in `layout.json` in the same folder.
+
+Ask in chat for "three directions for the home screen", select the one you like, and ask to build it as a screen.
+
+Designs run in a sandbox and aren't part of share builds.
+
 ## Chat
 
 The desktop app has a chat panel that runs the [Claude Code](https://claude.com/claude-code) or [Codex](https://developers.openai.com/codex/cli) already installed on your computer, signed in with your own account. Protoling finds them by itself. It never asks for, reads or stores a key or password, and usage counts towards your own plan.
 
 Each message includes which project, screen and variant you're looking at, so "make this calmer" works. Each project has one conversation, saved on your computer.
 
-Agents started from chat can read files and change anything in `projects/`, and are refused elsewhere. Claude Code can also run `bun run snap`, `typecheck` and `lint`; Codex runs commands in its own sandbox, where `snap` doesn't work. Your own Claude Code and Codex settings still apply and can allow more.
+Agents started from chat can read files and change anything in `projects/`, and are refused elsewhere. Claude Code can also run `bun run snap`, `typecheck` and `lint`; Codex runs commands in its own sandbox, where `snap` doesn't work. Both get tools for placing, deleting (to the Trash) and looking at designs, and for looking at running screens. The tools listen on your computer only and need a password that changes every time the app starts. Your own Claude Code and Codex settings still apply and can allow more.
 
 Chat runs in its own view, separate from your prototypes, so a prototype can't start an agent or read your conversations. A project is still code that runs on your computer, and agents read its files, so only open projects you trust.
 

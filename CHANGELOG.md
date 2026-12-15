@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **Designs**: a canvas in every project for HTML files in `designs/`. They appear as they're saved, run in a sandbox, and stay where you drag them.
+- Agents in chat can place, delete and look at designs, and look at running screens. Codex can now check its work too.
 - **Chat** in the desktop app, using the Claude Code or Codex installed on your computer and your own sign-in. It knows which screen you're looking at, and can only change files in `projects/`.
 - **Copy handoff** in the Share and right-click menus: a screen's motion as SwiftUI, Compose or Motion code.
 - **Desktop app** (`bun run app`): Protoling in its own window, built with Electron. Phone access is off until you turn it on in the File menu. It has a menu bar and keyboard shortcuts, and right-click menus on frames and screens.

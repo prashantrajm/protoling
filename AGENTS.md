@@ -14,11 +14,23 @@ projects/<project>/
     _tabs/today/route.tsx a screen at /<project>/today
   boards/<name>.ts        optional: app states side by side
   shared/                 components and data the screens share
+  designs/<name>.html     optional: static ideas on the canvas
 ```
 
 Folder names must be lowercase slugs. `p` is reserved. Adding or removing a project restarts the dev server automatically.
 
 Look at `projects/orbit` for a complete example before writing a new project.
+
+## Designs: ideas before code
+
+Use designs to explore how something could look, and `app/` for the prototype itself. If someone asks for "directions", "options" or "ideas", make designs.
+
+- One self-contained HTML file per idea: `projects/<project>/designs/<name>.html`, with a lowercase slug for a name, a short `<title>` (it's the label on the canvas) and its CSS inside.
+- Files appear on the canvas when you save them, phone-sized, to the right of the others. `layout.json` holds positions and sizes; leave it to the canvas and the `place_design` tool.
+- Images, fonts and stylesheets can sit in the same folder. Use relative paths.
+- Designs run in a sandbox: no access to Protoling, storage or other pages. CSS animation works.
+- Look at each one with the `screenshot` tool if you have it. Typecheck and lint don't apply to designs.
+- To turn a design into a screen, build it properly in `app/` with routes and `useMotion`; don't embed the HTML.
 
 ## A screen
 
