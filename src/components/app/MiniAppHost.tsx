@@ -293,6 +293,9 @@ function IframeBridge({
       if (message.type === 'pl:settings')
         onSettings({ timeScale: message.timeScale, device: message.device })
       if (message.type === 'pl:replay') onReplay()
+      // Replaces, because the play page already added a history entry for it.
+      if (message.type === 'pl:navigate')
+        void router.navigate({ href: message.href, replace: true })
       if (message.type === 'pl:variant') setVariantInUrl(router, message.key, message.id)
     }
     const onKey = (event: KeyboardEvent) => {

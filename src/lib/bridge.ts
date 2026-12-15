@@ -19,6 +19,7 @@ export interface ScreenSnapshot {
 export type ToApp =
   | { type: 'pl:settings'; timeScale: number; device: string }
   | { type: 'pl:replay' }
+  | { type: 'pl:navigate'; href: string }
   | { type: 'pl:variant'; key: string; id: string }
 
 export type FromApp =

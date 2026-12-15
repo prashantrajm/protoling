@@ -48,7 +48,8 @@ export const Route = createFileRoute('/_app/p/$project/play/$')({
     const entry = findProject(useWorkspace.getState().projects, params.project)
     if (!entry?.hasApp) throw notFound()
   },
-  component: PlayPage,
+  // A different project is a different app: start over.
+  component: () => <PlayPage key={Route.useParams().project} />,
 })
 
 function PlayPage() {
@@ -83,6 +84,16 @@ function PlayPage() {
     if (ready) send({ type: 'pl:settings', timeScale, device: deviceId })
   }, [ready, send, timeScale, deviceId])
 
+  // Where the app last said it was. If the page URL moves somewhere else
+  // (search, back), take the app there.
+  const reported = useRef<string | null>(null)
+  useEffect(() => {
+    const inside = _splat ?? ''
+    if (reported.current === null || reported.current === inside) return
+    reported.current = inside
+    send({ type: 'pl:navigate', href: appPath(project, inside, window.location.search) })
+  }, [_splat, project, send])
+
   const firstTick = useRef(replayTick)
   useEffect(() => {
     if (replayTick !== firstTick.current) send({ type: 'pl:replay' })
@@ -107,6 +118,7 @@ function PlayPage() {
         // Mirror the app's location in the page URL, so it can be shared.
         const url = new URL(message.href, window.location.origin)
         const inside = url.pathname.replace(new RegExp(`^/${project}/?`), '')
+        reported.current = inside
         if (inside !== (_splat ?? '') || url.search !== window.location.search) {
           void navigate({
             to: '/p/$project/play/$',
