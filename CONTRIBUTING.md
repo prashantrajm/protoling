@@ -40,7 +40,7 @@ Open [http://localhost:3000](http://localhost:3000). The Orbit example in `proje
 ```
 src/runtime/           the API prototypes import from @/runtime
 src/components/app/    the host around every mini app: device, safe areas, phone menu
-src/components/        play, boards, inspector, shell, ui (shadcn)
+src/components/        play, boards, chat, shell, ui (shadcn)
 src/lib/               devices, motion maths, handoff, boards, workspace
 src/routes/host/       Protoling's own pages
 projects/orbit/        the example app
