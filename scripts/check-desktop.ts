@@ -1,0 +1,254 @@
+/**
+ * Starts the real desktop app and checks it: `bun run check:desktop`.
+ * Writes screenshots to snaps/.
+ */
+
+import { execFileSync } from 'node:child_process'
+import { chmod, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import electronPath from 'electron'
+import { _electron } from 'playwright-core'
+
+const userData = await mkdtemp(path.join(tmpdir(), 'protoling-check-'))
+// Stands in for Claude Code, so checking never spends anyone's quota. It's
+// found first on the PATH, and Codex is signed out.
+const bin = path.join(userData, 'bin')
+await mkdir(bin)
+const fake = async (name: string, code: string) => {
+  await writeFile(path.join(bin, name), `#!/usr/bin/env node\n${code}`)
+  await chmod(path.join(bin, name), 0o755)
+}
+await fake('codex', 'process.exit(1)')
+await fake(
+  'claude',
+  `
+if (process.argv[2] === 'auth') {
+  console.log(JSON.stringify({ loggedIn: true }))
+  process.exit()
+}
+const say = (e) => console.log(JSON.stringify(e))
+const text = (t) => {
+  say({ type: 'stream_event', event: { type: 'content_block_start', content_block: { type: 'text', text: '' } } })
+  say({ type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text: t } } })
+}
+let input = ''
+process.stdin.on('data', (d) => (input += d)).on('end', () => {
+  say({ type: 'system', subtype: 'init', session_id: 's1' })
+  if (input.endsWith('wait')) {
+    text('Waiting')
+    return setInterval(() => {}, 1000)
+  }
+  say({ type: 'assistant', message: { content: [{ type: 'tool_use', id: 't1', name: 'Read', input: { file_path: '/x/projects/orbit/project.json' } }] } })
+  say({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 't1' }] } })
+  text('Resumed: ' + process.argv.includes('s1') + '. **' + (input.match(/looking at: (.*)/)?.[1] ?? 'no screen') + '**')
+  say({ type: 'result', is_error: false })
+})
+`,
+)
+
+const app = await _electron.launch({
+  executablePath: electronPath as unknown as string,
+  args: ['.'],
+  // Follow the real system theme; the driver pretends it's light otherwise.
+  colorScheme: null,
+  env: {
+    ...(process.env as Record<string, string>),
+    PATH: `${bin}${path.delimiter}${process.env.PATH}`,
+    PROTOLING_PORT: '4990',
+    PROTOLING_USER_DATA: userData,
+  },
+})
+const check = (name: string, ok: boolean) => {
+  console.log(`${ok ? '✓' : '✗'} ${name}`)
+  if (!ok) process.exitCode = 1
+}
+
+try {
+  const page = await app.firstWindow()
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+
+  await page.getByText('Orbit').first().waitFor()
+  check('projects load', true)
+  check(
+    'page has no Node access',
+    await page.evaluate(() => {
+      // TanStack defines a bare `process.env`; only Node's has versions.
+      const w = window as { require?: unknown; process?: { versions?: unknown } }
+      return !w.require && !w.process?.versions
+    }),
+  )
+
+  // The real window, buttons and translucency included, where the OS allows it.
+  const shoot = async (name: string) => {
+    await page.waitForTimeout(1500)
+    const file = `snaps/desktop-${name}.png`
+    const id = await app.evaluate(
+      ({ BrowserWindow }) =>
+        BrowserWindow.getAllWindows()[0].getMediaSourceId().split(':')[1],
+    )
+    try {
+      execFileSync('screencapture', ['-x', '-o', `-l${id}`, file], { stdio: 'ignore' })
+    } catch {
+      await page.screenshot({ path: file })
+    }
+  }
+  const menuClick = (id: string) =>
+    app.evaluate(
+      ({ Menu }, item) => Menu.getApplicationMenu()?.getMenuItemById(item)?.click(),
+      id,
+    )
+  const menuItem = (id: string) =>
+    app.evaluate(({ Menu }, item) => {
+      const found = Menu.getApplicationMenu()?.getMenuItemById(item)
+      return { checked: found?.checked, enabled: found?.enabled }
+    }, id)
+  // The page and the window must agree on the theme.
+  const themesAgree = async () => {
+    const native = await app.evaluate(
+      ({ nativeTheme }) => nativeTheme.shouldUseDarkColors,
+    )
+    const inPage = await page.evaluate(() =>
+      document.documentElement.classList.contains('dark'),
+    )
+    return native === inPage
+  }
+  check('system theme matches in the page and the window', await themesAgree())
+  await menuClick('theme-light')
+  await page.waitForTimeout(300)
+  check('light theme matches too', await themesAgree())
+
+  const sidebar = page.locator('.pl-sidebar')
+  await app.evaluate(({ app }) => app.focus({ steal: true }))
+  await shoot('project')
+  check(
+    'canvas zoom is off outside boards',
+    (await menuItem('zoom-in')).enabled === false,
+  )
+
+  await sidebar.getByRole('link', { name: 'Play', exact: true }).click()
+  const phone = page.frameLocator('iframe')
+  await phone
+    .getByText(/Make room/)
+    .first()
+    .waitFor()
+  await sidebar.getByRole('link', { name: 'Today', exact: true }).click()
+  await phone.getByText('Plan sprint').first().waitFor()
+  check('choosing a screen in the sidebar plays it', true)
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+  await phone
+    .getByText(/Make room/)
+    .first()
+    .waitFor()
+  await page.getByRole('button', { name: 'Forward', exact: true }).click()
+  await phone.getByText('Plan sprint').first().waitFor()
+  check('back and forward move the app too', true)
+  await shoot('play')
+
+  const chat = page.getByRole('complementary', { name: 'Chat' })
+  const message = chat.getByRole('textbox', { name: 'Message' })
+  const ask = async (text: string) => {
+    await message.fill(text)
+    await message.press('Enter')
+  }
+  await ask('Hello')
+  await chat.getByText('Resumed: false.').waitFor()
+  check(
+    'the agent knows which screen is open',
+    await chat.locator('strong').getByText('Today').isVisible(),
+  )
+  check('its steps are shown', await chat.getByText('orbit/project.json').isVisible())
+  await ask('Again')
+  await chat.getByText('Resumed: true.').waitFor()
+  check('a second message continues the conversation', true)
+  await shoot('chat')
+  await ask('wait')
+  await chat.getByText('Waiting').waitFor()
+  await page.reload()
+  await chat.getByText('Waiting').waitFor()
+  check('a reply in progress survives a reload', true)
+  await chat.getByRole('button', { name: 'Stop' }).click()
+  await chat.getByText('Stopped.').waitFor()
+  check('a reply can be stopped', true)
+  await chat.getByRole('button', { name: 'New chat' }).click()
+  await chat.getByText('What should change?').waitFor()
+  check('a new chat starts empty', true)
+
+  await page.getByRole('button', { name: 'Device' }).click()
+  await page.getByRole('menuitem', { name: 'iPhone SE' }).click()
+  await page.getByRole('button', { name: 'Device' }).getByText('iPhone SE').waitFor()
+  check('the device menu changes the device', true)
+
+  await menuClick('sidebar')
+  await sidebar.waitFor({ state: 'detached' })
+  await page.waitForTimeout(200)
+  check('the menu bar hides the sidebar', (await menuItem('sidebar')).checked === false)
+  await shoot('no-sidebar')
+  await menuClick('sidebar')
+  await sidebar.waitFor()
+
+  const popup = app.waitForEvent('window')
+  await page.evaluate(() => void window.open('/orbit/today', '_blank', 'noopener'))
+  const preview = await popup
+  await preview.getByText('Today').first().waitFor()
+  check('a preview opens in its own window', true)
+  check(
+    'a preview has no bridge to the desktop app',
+    await preview.evaluate(() => !('protoling' in window)),
+  )
+  await preview.close()
+
+  await sidebar.getByRole('link', { name: 'All screens' }).click()
+  await page.locator('.react-flow__node').first().waitFor()
+  await shoot('board')
+  const zoom = () =>
+    page
+      .locator('.react-flow__viewport')
+      .evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).a)
+  const before = await zoom()
+  await menuClick('zoom-in')
+  await page.waitForTimeout(400)
+  check('the menu bar zooms the board', (await zoom()) > before)
+
+  await page.locator('.react-flow__node').first().click({ button: 'right' })
+  await page.waitForTimeout(300) // Let it finish opening before moving over it.
+  await page.getByRole('menuitem', { name: 'Variant' }).hover()
+  await page.getByRole('menuitem', { name: 'Soft spring' }).waitFor()
+  await shoot('menu')
+  await page.getByRole('menuitem', { name: 'Soft spring' }).click()
+  await page
+    .getByRole('button', { name: /Soft spring/ })
+    .first()
+    .waitFor()
+  check('right-clicking a frame changes its variant', true)
+
+  await menuClick('theme-dark')
+  await page.waitForTimeout(300)
+  check('dark theme matches too', await themesAgree())
+  await shoot('board-dark')
+  await sidebar.getByRole('link', { name: 'Orbit' }).click()
+  await shoot('project-dark')
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await page.getByRole('menuitem', { name: 'Appearance' }).waitFor()
+  await shoot('settings-dark')
+  // The title bar moves the window, but must still close an open menu.
+  await page.mouse.click(700, 20)
+  await page.getByRole('menuitem', { name: 'Appearance' }).waitFor({ state: 'detached' })
+  check('clicking the title bar closes a menu', true)
+
+  const exposed = () =>
+    page.evaluate(
+      async () => (await (await fetch('/__protoling/meta')).json()).network.exposed,
+    )
+  check('closed to the network by default', (await exposed()) === false)
+  const reloaded = page.waitForEvent('load')
+  await menuClick('phone-access')
+  await reloaded
+  check('phone access can be turned on', (await exposed()) === true)
+
+  check(`no page errors ${errors.join('; ')}`, errors.length === 0)
+} finally {
+  await app.close()
+  await rm(userData, { recursive: true, force: true })
+}
