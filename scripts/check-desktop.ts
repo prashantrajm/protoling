@@ -39,6 +39,19 @@ process.stdin.on('data', (d) => (input += d)).on('end', () => {
     text('Waiting')
     return setInterval(() => {}, 1000)
   }
+  if (input.endsWith('look')) {
+    const { url } = JSON.parse(process.argv[process.argv.indexOf('--mcp-config') + 1]).mcpServers.protoling
+    return fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', Authorization: 'Bearer ' + process.env.PROTOLING_TOKEN },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'screenshot', arguments: { project: 'desktop-check', design: 'calm' } } }),
+    }).then((r) => r.json()).then(({ result }) => {
+      const png = Buffer.from(result.content[0].data ?? '', 'base64')
+      require('node:fs').writeFileSync('snaps/agent-screenshot.png', png)
+      text('Saw ' + png.readUInt32BE(16) / png.readUInt32BE(20))
+      say({ type: 'result', is_error: false })
+    })
+  }
   say({ type: 'assistant', message: { content: [{ type: 'tool_use', id: 't1', name: 'Read', input: { file_path: '/x/projects/orbit/project.json' } }] } })
   say({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 't1' }] } })
   text('Resumed: ' + process.argv.includes('s1') + '. **' + (input.match(/looking at: (.*)/)?.[1] ?? 'no screen') + '**')
@@ -307,6 +320,9 @@ try {
     await chat.getByText('Calm', { exact: true }).isVisible(),
   )
   await shoot('designs')
+  await ask('look')
+  await chat.getByText(/Saw 0\.4/).waitFor()
+  check('agents can look at a design', true)
 
   await menuClick('theme-dark')
   await page.waitForTimeout(300)

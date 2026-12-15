@@ -7,8 +7,9 @@ import { randomUUID } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { createInterface } from 'node:readline'
 import type { AgentEvent } from './agent-events.ts'
-import { agentEnv, agents, findBinary } from './agents.ts'
+import { agentEnv, agents, findBinary, toolToken } from './agents.ts'
 import type { AgentId, Chat, ChatContext, ChatMessage } from './api.ts'
+import type { ToolServer } from './tools.ts'
 
 const maxMessages = 200
 
@@ -18,9 +19,17 @@ export class Chats {
   private pending = new Map<string, NodeJS.Timeout>()
   private readonly root: string
   private readonly file: string
+  private readonly tools: Promise<ToolServer>
   private readonly publish: (chat: Chat) => void
 
-  constructor(root: string, file: string, publish: (chat: Chat) => void) {
+  constructor(
+    root: string,
+    file: string,
+    tools: Promise<ToolServer>,
+    publish: (chat: Chat) => void,
+  ) {
+    this.tools = tools
+    tools.catch((error) => console.error('Could not start the tools', error))
     this.root = root
     this.file = file
     this.publish = publish
@@ -93,9 +102,11 @@ export class Chats {
     const binary = await findBinary(definition.binary, env)
     if (!binary) return finish(`${definition.name} isn’t installed any more.`)
 
-    const child = spawn(binary, definition.args(this.root, chat.session), {
+    const tools = await this.tools.catch(() => null)
+    if (!tools) return finish('Protoling’s tools didn’t start. Reopen the app.')
+    const child = spawn(binary, definition.args(this.root, tools, chat.session), {
       cwd: this.root,
-      env,
+      env: { ...env, [toolToken]: tools.token },
       stdio: ['pipe', 'pipe', 'pipe'],
     })
     this.running.set(key, child)
@@ -186,6 +197,7 @@ function withContext(text: string, context: ChatContext, note: string): string {
   const facts = [
     'You are inside Protoling, a desktop app for designing mobile app prototypes. The person sees your changes live, and is often a designer: describe results in plain words, briefly.',
     'You can only change files in projects/. Follow AGENTS.md.',
+    'Designs are HTML files in projects/<name>/designs/, shown on a canvas. Use them to explore how something could look; change app/ when they want the real prototype. The protoling tools place, delete and screenshot them.',
     note,
     context.project
       ? `Open project: projects/${context.project}`

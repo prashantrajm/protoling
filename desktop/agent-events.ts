@@ -32,7 +32,8 @@ export function parseClaude(e: Json): AgentEvent[] {
     }
     case 'assistant':
       return blocks(e).flatMap((b) =>
-        b.type === 'tool_use'
+        // It looking up its own tools says nothing about your work.
+        b.type === 'tool_use' && b.name !== 'ToolSearch'
           ? [{ type: 'tool' as const, id: String(b.id), ...claudeTool(b.name, b.input) }]
           : [],
       )
@@ -78,7 +79,7 @@ function claudeTool(name: string, input: Json): { label: string; detail?: string
     case 'Grep':
       return { label: 'Search', detail: input?.pattern }
     default:
-      return { label: name }
+      return ownTool(name.replace(/^mcp__protoling__/, ''), input) ?? { label: name }
   }
 }
 
@@ -109,6 +110,22 @@ export function parseCodex(e: Json): AgentEvent[] {
   return []
 }
 
+/** Protoling's own tools; see tools.ts. */
+function ownTool(name: string, input: Json): { label: string; detail?: string } | null {
+  switch (name) {
+    case 'list_designs':
+      return { label: 'Read', detail: 'the canvas' }
+    case 'place_design':
+      return { label: 'Place', detail: input?.design }
+    case 'delete_design':
+      return { label: 'Delete', detail: input?.design }
+    case 'screenshot':
+      return { label: 'Look at', detail: input?.design ?? input?.path ?? input?.project }
+    default:
+      return null
+  }
+}
+
 function codexTool(item: Json): { label: string; detail?: string } | null {
   switch (item?.type) {
     case 'command_execution':
@@ -124,6 +141,7 @@ function codexTool(item: Json): { label: string; detail?: string } | null {
     case 'web_search':
       return { label: 'Search the web', detail: item.query }
     case 'mcp_tool_call':
+      if (item.server === 'protoling') return ownTool(item.tool, item.arguments)
       return { label: `${item.server}: ${item.tool}` }
     default:
       return null

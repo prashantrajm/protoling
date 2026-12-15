@@ -126,7 +126,7 @@ export function toBox(value: unknown): Box | null {
   }
 }
 
-function projectDevice(root: string, project: string): string | undefined {
+export function projectDevice(root: string, project: string): string | undefined {
   try {
     const file = path.join(root, 'projects', project, 'project.json')
     return (JSON.parse(readFileSync(file, 'utf8')) as { device?: string }).device

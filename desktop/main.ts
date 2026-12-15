@@ -25,7 +25,9 @@ import { detectAgents } from './agents.ts'
 import type { AgentId, ChatContext, Command, PageState } from './api.ts'
 import { Chats } from './chat.ts'
 import { cleanContext } from './chat-context.ts'
+import { takeScreenshot } from './screenshot.ts'
 import type { ServerMessage } from './server.ts'
+import { startTools } from './tools.ts'
 
 const mac = process.platform === 'darwin'
 const root = path.resolve(import.meta.dirname, '..')
@@ -280,8 +282,17 @@ function listenToPage() {
     })
   })
 
-  const all = new Chats(root, path.join(app.getPath('userData'), 'chats.json'), (chat) =>
-    chatView?.webContents.send('chat', chat),
+  const tools = startTools({
+    root,
+    origin: () => origin,
+    screenshot: takeScreenshot,
+    trash: (file) => shell.trashItem(file),
+  })
+  const all = new Chats(
+    root,
+    path.join(app.getPath('userData'), 'chats.json'),
+    tools,
+    (chat) => chatView?.webContents.send('chat', chat),
   )
   chats = all
   ipcMain.handle('chat:agents', (event) => (trustedChat(event) ? detectAgents() : []))

@@ -10,6 +10,7 @@ import path from 'node:path'
 import { promisify } from 'node:util'
 import { type AgentEvent, parseClaude, parseCodex } from './agent-events.ts'
 import type { AgentId, AgentInfo } from './api.ts'
+import type { ToolServer } from './tools.ts'
 
 const run = promisify(execFile)
 
@@ -18,11 +19,14 @@ interface AgentDefinition {
   binary: string
   signedIn: (binary: string, env: NodeJS.ProcessEnv) => Promise<boolean>
   /** Arguments for one message. The message itself goes to stdin. */
-  args: (root: string, session?: string) => string[]
+  args: (root: string, tools: ToolServer, session?: string) => string[]
   /** Anything this agent must know about where it's running. */
   note: string
   parse: (event: unknown) => AgentEvent[]
 }
+
+/** Passes the token on without showing it in the list of running programs. */
+export const toolToken = 'PROTOLING_TOKEN'
 
 export const agents: Record<AgentId, AgentDefinition> = {
   claude: {
@@ -34,12 +38,23 @@ export const agents: Record<AgentId, AgentDefinition> = {
     },
     // Anything not listed is refused, so it can change prototypes and check
     // its work, but not edit Protoling or run other commands.
-    args: (_root, session) => [
+    args: (_root, tools, session) => [
       '-p',
       ...['--output-format', 'stream-json', '--verbose', '--include-partial-messages'],
       ...['--permission-mode', 'dontAsk', '--strict-mcp-config'],
+      '--mcp-config',
+      JSON.stringify({
+        mcpServers: {
+          protoling: {
+            type: 'http',
+            url: tools.url,
+            headers: { Authorization: `Bearer \${${toolToken}}` },
+          },
+        },
+      }),
       '--allowedTools',
       ...['Read', 'Glob', 'Grep', 'Edit(projects/**)', 'Write(projects/**)'],
+      'mcp__protoling',
       ...['Bash(bun run snap *)', 'Bash(bun run typecheck)', 'Bash(bun run lint)'],
       ...(session ? ['--resume', session] : []),
     ],
@@ -54,13 +69,16 @@ export const agents: Record<AgentId, AgentDefinition> = {
       return true // Exits with an error otherwise.
     },
     // Its sandbox only lets it write inside the folder it starts in.
-    args: (root, session) => [
+    args: (root, tools, session) => [
       'exec',
       ...['--json', '-s', 'workspace-write', '-C', path.join(root, 'projects')],
+      ...['-c', `mcp_servers.protoling.url="${tools.url}"`],
+      ...['-c', `mcp_servers.protoling.bearer_token_env_var="${toolToken}"`],
+      ...['-c', 'mcp_servers.protoling.default_tools_approval_mode="approve"'],
       ...(session ? ['resume', session] : []),
       '-',
     ],
-    note: 'You start in the projects/ folder. `bun run snap` does not work in your sandbox; check with `bun run typecheck` from the parent folder instead.',
+    note: 'You start in the projects/ folder. `bun run snap` does not work in your sandbox; use the screenshot tool, and check with `bun run typecheck` from the parent folder instead.',
     parse: parseCodex,
   },
 }
