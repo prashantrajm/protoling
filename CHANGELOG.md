@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **Mac app**: `bun run dmg` builds an installable Protoling on your own Mac. It keeps your projects in `~/Protoling/projects` across updates.
 - **Designs**: a canvas in every project for HTML files in `designs/`. They appear as they're saved, run in a sandbox, and stay where you drag them.
 - Agents in chat can place, delete and look at designs, and look at running screens. Codex can now check its work too.
 - **Chat** in the desktop app, using the Claude Code or Codex installed on your computer and your own sign-in. It knows which screen you're looking at, and can only change files in `projects/`.

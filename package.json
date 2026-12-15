@@ -24,6 +24,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "snap": "bun scripts/snap.ts",
+    "dmg": "node scripts/dmg.ts",
     "check:desktop": "node scripts/check-desktop.ts"
   },
   "dependencies": {
@@ -51,6 +52,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.4",
+    "@electron/packager": "^20.3.1",
     "@tailwindcss/vite": "^4.3.3",
     "@tanstack/router-plugin": "^1.168.48",
     "@testing-library/react": "^16.3.3",

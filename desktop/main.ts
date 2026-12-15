@@ -27,12 +27,14 @@ import { cleanContext } from './chat-context.ts'
 import { takeScreenshot } from './screenshot.ts'
 import type { ServerMessage } from './server.ts'
 import { startTools } from './tools.ts'
+import { prepareWorkspace } from './workspace.ts'
 
 const mac = process.platform === 'darwin'
-const root = path.resolve(import.meta.dirname, '..')
+const appFolder = path.resolve(import.meta.dirname, '..')
+let root = appFolder
 // Fixed, because saved preferences belong to the page's address. If it's
 // taken, Vite picks the next free one.
-const preferredPort = Number(process.env.PROTOLING_PORT ?? 4870)
+const preferredPort = Number(process.env.PROTOLING_PORT ?? (app.isPackaged ? 4880 : 4870))
 
 let server: UtilityProcess | null = null
 let origin = ''
@@ -41,6 +43,7 @@ let chats: Chats | null = null
 let chatView: WebContentsView | null = null
 let context: ChatContext = {}
 let mainWindow: BrowserWindow | null = null
+let setupWindow: BrowserWindow | null = null
 let page: PageState = {
   theme: 'system',
   slowMotion: false,
@@ -52,6 +55,9 @@ let page: PageState = {
 app.setName('Protoling')
 if (process.env.PROTOLING_USER_DATA)
   app.setPath('userData', process.env.PROTOLING_USER_DATA)
+// Apart from `bun run app`, so both can be open with their own chats.
+else if (app.isPackaged)
+  app.setPath('userData', path.join(app.getPath('appData'), 'app.protoling.desktop'))
 
 if (!app.requestSingleInstanceLock()) {
   app.quit()
@@ -97,15 +103,40 @@ async function start() {
   session.defaultSession.setPermissionRequestHandler((_, permission, allow) =>
     allow(permission === 'clipboard-sanitized-write' || permission === 'fullscreen'),
   )
-  listenToPage()
-  buildMenu()
   try {
+    if (app.isPackaged) root = await openWorkspace()
+    listenToPage()
+    buildMenu()
     await startServer()
     openMainWindow()
   } catch (error) {
     dialog.showErrorBox('Protoling could not start', String(error))
     app.exit(1)
   }
+}
+
+async function openWorkspace(): Promise<string> {
+  const { build } = JSON.parse(
+    readFileSync(path.join(appFolder, 'package.json'), 'utf8'),
+  ) as { build: string }
+  const wanted =
+    process.env.PROTOLING_WORKSPACE ?? path.join(app.getPath('home'), 'Protoling')
+  return prepareWorkspace(appFolder, wanted, build, showSetup)
+}
+
+function showSetup() {
+  const dark = nativeTheme.shouldUseDarkColors
+  const window = new BrowserWindow({
+    width: 320,
+    height: 120,
+    frame: false,
+    resizable: false,
+    backgroundColor: dark ? '#0b0b0c' : '#f0f0f2',
+    ...windowOptions,
+  })
+  const page = `<body style="margin:0;height:100vh;display:grid;place-items:center;font:13px system-ui;color:${dark ? '#eee' : '#222'};-webkit-app-region:drag">Setting up Protoling…`
+  void window.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(page)}`)
+  setupWindow = window
 }
 
 function openMainWindow() {
@@ -127,11 +158,15 @@ function openMainWindow() {
       : {}),
     webPreferences: {
       ...windowOptions.webPreferences,
-      preload: path.join(root, 'desktop', 'preload.cjs'),
+      preload: path.join(appFolder, 'desktop', 'preload.cjs'),
     },
   })
   mainWindow = window
-  window.once('ready-to-show', () => window.show())
+  window.once('ready-to-show', () => {
+    window.show()
+    setupWindow?.destroy()
+    setupWindow = null
+  })
   window.on('close', () => saveBounds(window.getNormalBounds()))
   window.on('closed', () => {
     chatView?.webContents.close()
@@ -176,7 +211,7 @@ function placeChat(bounds: Rectangle | null) {
       webPreferences: {
         ...windowOptions.webPreferences,
         partition: 'persist:chat',
-        preload: path.join(root, 'desktop', 'chat-preload.cjs'),
+        preload: path.join(appFolder, 'desktop', 'chat-preload.cjs'),
       },
     })
     chatView.webContents.session.setPermissionRequestHandler((_, __, allow) =>

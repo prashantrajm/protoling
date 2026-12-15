@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import electronPath from 'electron'
 import { _electron } from 'playwright-core'
+import { prepareWorkspace } from '../desktop/workspace.ts'
 
 const userData = await mkdtemp(path.join(tmpdir(), 'protoling-check-'))
 // Stands in for Claude Code, so checking never spends anyone's quota. It's
@@ -42,7 +43,7 @@ process.stdin.on('data', (d) => (input += d)).on('end', () => {
       body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'screenshot', arguments: { project: 'desktop-check', design: 'calm' } } }),
     }).then((r) => r.json()).then(({ result }) => {
       const png = Buffer.from(result.content[0].data ?? '', 'base64')
-      require('node:fs').writeFileSync('snaps/agent-screenshot.png', png)
+      require('node:fs').writeFileSync(process.env.PROTOLING_SNAPS + '/agent-screenshot.png', png)
       text('Saw ' + png.readUInt32BE(16) / png.readUInt32BE(20))
       say({ type: 'result', is_error: false })
     })
@@ -55,7 +56,15 @@ process.stdin.on('data', (d) => (input += d)).on('end', () => {
 `,
 )
 
-const sketches = path.resolve('projects', 'desktop-check')
+// `bun run check:desktop <Protoling.app>` checks a built app instead.
+const built = process.argv[2] && path.resolve(process.argv[2], 'Contents')
+const workspace = path.join(userData, 'Protoling')
+if (built) {
+  const source = path.join(built, 'Resources', 'app')
+  const { build } = JSON.parse(await readFile(path.join(source, 'package.json'), 'utf8'))
+  await prepareWorkspace(source, workspace, build)
+}
+const sketches = path.resolve(built ? workspace : '.', 'projects', 'desktop-check')
 const design = (name: string, html: string) =>
   writeFile(path.join(sketches, 'designs', `${name}.html`), html)
 await rm(sketches, { recursive: true, force: true })
@@ -69,8 +78,10 @@ await design(
 )
 
 const app = await _electron.launch({
-  executablePath: electronPath as unknown as string,
-  args: ['.'],
+  executablePath: built
+    ? path.join(built, 'MacOS', 'Protoling')
+    : (electronPath as unknown as string),
+  args: built ? [] : ['.'],
   // Follow the real system theme; the driver pretends it's light otherwise.
   colorScheme: null,
   env: {
@@ -78,6 +89,8 @@ const app = await _electron.launch({
     PATH: `${bin}${path.delimiter}${process.env.PATH}`,
     PROTOLING_PORT: '4990',
     PROTOLING_USER_DATA: userData,
+    PROTOLING_WORKSPACE: workspace,
+    PROTOLING_SNAPS: path.resolve('snaps'),
   },
 })
 const check = (name: string, ok: boolean) => {

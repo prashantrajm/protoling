@@ -13,3 +13,4 @@ __unconfig*
 todos.json
 snaps
 src/routeTree.share.gen.ts
+release

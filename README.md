@@ -215,6 +215,20 @@ A deployed share build is public to anyone with the link. For confidential work,
 
 Slow motion applies to timings that come from `useMotion()` and presentation transitions. Transitions written as literals inside a screen run at normal speed.
 
+## Installing it as a Mac app
+
+```sh
+bun run dmg
+```
+
+This builds `release/Protoling-<version>-<chip>.dmg` on your own Mac, from what git tracks. Open it and drag Protoling to Applications. To update, build again and replace the app.
+
+The installed app keeps its files in `~/Protoling`. Your work is in `~/Protoling/projects`, and updates never touch that folder or `protoling.config.ts`; everything else there is replaced. It's separate from `bun run app`, with its own projects and chats, so you can use both.
+
+The app is signed for your Mac only. To give it to someone else without a warning from macOS, it needs an Apple Developer ID and notarization.
+
+`bun run check:desktop release/Protoling.app` runs the desktop checks on the built app.
+
 ## Designs
 
 Every project has a **Designs** canvas for trying ideas before building them. A design is one HTML file in `projects/<name>/designs/`, so you, an agent or any editor can make one, and it appears on the canvas as soon as it's saved. Drag and resize designs in the desktop app; their places are kept in `layout.json` in the same folder.
@@ -263,6 +277,7 @@ Tweens export as cubic Béziers. Motion's `circ`, `backInOut` and `anticipate` e
 | Command | Description |
 | --- | --- |
 | `bun run app` | Open the desktop app |
+| `bun run dmg` | Build the Mac app and its DMG, locally |
 | `bun run check:desktop` | Start the desktop app and test it end to end |
 | `bun run dev` | Start Protoling at localhost:3000 |
 | `bun run dev:phone` | Same, reachable from other devices on your network |
