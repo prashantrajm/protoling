@@ -1,10 +1,6 @@
-import { Check, ChevronDown } from 'lucide-react'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
+import { ChevronDown } from 'lucide-react'
+import { MenuButton } from '@/components/shell/Menu'
+import type { MenuEntry } from '@/lib/menu'
 import { cn } from '@/lib/utils'
 
 export interface VariantOption {
@@ -35,32 +31,29 @@ export function VariantSwitcher({
   if (!current || options.length < 2) return null
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        className={cn(
-          'nodrag flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[13px] tabular-nums text-frame-label outline-none transition-colors hover:bg-foreground/5 hover:text-foreground focus-visible:ring-2 focus-visible:ring-brand',
-          className,
-        )}
-        aria-label={`Variant ${padIndex(current.index)} of ${options.length}: ${current.name}`}
-      >
-        {padIndex(current.index)} / {padIndex(options.length - 1)}
-        <ChevronDown className="size-3.5" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align={align} className="min-w-44">
-        {options.map((option) => (
-          <DropdownMenuItem
-            key={option.id}
-            onSelect={() => onChange(option.id)}
-            className="gap-3"
-          >
-            <span className="w-5 tabular-nums text-muted-foreground">
-              {padIndex(option.index)}
-            </span>
-            <span className="flex-1">{option.name}</span>
-            {option.id === current.id && <Check className="size-4 text-brand" />}
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <MenuButton
+      align={align}
+      label={`Variant ${padIndex(current.index)} of ${options.length}: ${current.name}`}
+      entries={() => variantEntries(options, current.id, onChange)}
+      className={cn(
+        'nodrag flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[13px] tabular-nums text-frame-label outline-none transition-colors hover:bg-foreground/5 hover:text-foreground focus-visible:ring-2 focus-visible:ring-brand',
+        className,
+      )}
+    >
+      {padIndex(current.index)} / {padIndex(options.length - 1)}
+      <ChevronDown className="size-3.5" />
+    </MenuButton>
   )
+}
+
+export function variantEntries(
+  options: VariantOption[],
+  value: string,
+  onChange: (id: string) => void,
+): MenuEntry[] {
+  return options.map((option) => ({
+    label: option.name,
+    checked: option.id === value,
+    onSelect: () => onChange(option.id),
+  }))
 }

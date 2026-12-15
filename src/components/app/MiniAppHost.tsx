@@ -256,7 +256,6 @@ function post(message: FromApp) {
 const forwardedKeys = new Set([
   'r',
   's',
-  'i',
   'escape',
   '1',
   '2',

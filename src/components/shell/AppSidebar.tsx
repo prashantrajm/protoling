@@ -1,159 +1,284 @@
-import { Link, useParams } from '@tanstack/react-router'
 import {
+  Link,
+  type LinkProps,
+  useLocation,
+  useNavigate,
+  useParams,
+} from '@tanstack/react-router'
+import {
+  ChevronRight,
   Folder,
-  FolderOpen,
+  FolderSearch,
   LayoutGrid,
+  type LucideIcon,
   Monitor,
   Moon,
+  Palette,
+  PanelLeft,
   Play,
+  Search,
+  Settings,
   Smartphone,
   Sun,
 } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { type ReactNode, useState } from 'react'
 import { projectBoards } from '@/lib/boards'
+import { desktop } from '@/lib/desktop'
 import { type Theme, useEditor } from '@/lib/editor'
+import type { MenuEntry } from '@/lib/menu'
+import { getHostRouter } from '@/lib/router-registry'
+import { fileForRoute, projectScreens } from '@/lib/screens'
 import { cn } from '@/lib/utils'
-import { useWorkspace } from '@/lib/workspace/store'
+import { type ProjectEntry, useWorkspace } from '@/lib/workspace/store'
+import { contextMenu, MenuButton } from './Menu'
+import { ToolButton, toolButton } from './Toolbar'
+
+const row =
+  'flex h-7 w-full items-center gap-2 rounded-md pr-2 text-left outline-none hover:bg-foreground/[0.05] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground'
+const selected = 'bg-foreground/[0.09] font-medium hover:bg-foreground/[0.09]'
 
 export function AppSidebar() {
   const projects = useWorkspace((s) => s.projects)
-  const params = useParams({ strict: false }) as { project?: string }
-
-  return (
-    <aside className="flex w-[264px] shrink-0 flex-col border-r bg-sidebar">
-      <Link
-        to="/"
-        className="flex items-center gap-2.5 px-7 pb-6 pt-7 text-[22px] font-semibold tracking-tight"
-      >
-        {/* The app icon as a rounded tile: its own background keeps the
-            white cursor visible on the light sidebar too. */}
-        <img
-          src="/brand/protoling-icon.png"
-          alt=""
-          width={32}
-          height={32}
-          className="size-8 shrink-0"
-        />
-        Protoling
-      </Link>
-
-      <div className="px-7 pb-2">
-        <span className="text-[13px] font-medium text-muted-foreground">Projects</span>
-      </div>
-
-      <nav className="flex-1 overflow-y-auto px-4 pb-4">
-        {projects.length === 0 && (
-          <p className="px-3 py-2 text-sm text-muted-foreground">
-            No projects yet. Add one under <code>projects/</code>.
-          </p>
-        )}
-        <ul className="space-y-0.5">
-          {projects.map((project) => {
-            const open = project.slug === params.project
-            const Icon = open ? FolderOpen : Folder
-            return (
-              <li key={project.slug}>
-                <Link
-                  to="/p/$project"
-                  params={{ project: project.slug }}
-                  activeOptions={{ exact: true }}
-                  className={cn(
-                    'flex items-center gap-3 rounded-lg px-3 py-2 text-[15px] transition-colors hover:bg-sidebar-accent',
-                    open && 'font-medium',
-                  )}
-                  activeProps={{ className: 'bg-brand-soft' }}
-                >
-                  <Icon className="size-[18px] text-muted-foreground" />
-                  <span className="truncate">
-                    {project.project?.name ?? project.slug}
-                  </span>
-                </Link>
-                {open && project.hasApp && (
-                  <ul className="mt-0.5 space-y-0.5 pb-1">
-                    <li>
-                      <Link
-                        to="/p/$project/play/$"
-                        params={{ project: project.slug, _splat: '' }}
-                        className={subLink}
-                        activeProps={{ className: subLinkActive }}
-                      >
-                        <Play className="size-4 shrink-0" />
-                        <span className="truncate">Play</span>
-                      </Link>
-                    </li>
-                    {projectBoards(project).map((board) => (
-                      <li key={board.slug}>
-                        <Link
-                          to="/p/$project/boards/$board"
-                          params={{ project: project.slug, board: board.slug }}
-                          className={subLink}
-                          activeProps={{ className: subLinkActive }}
-                        >
-                          <LayoutGrid className="size-4 shrink-0" />
-                          <span className="truncate">{board.name}</span>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </li>
-            )
-          })}
-        </ul>
-      </nav>
-
-      <SidebarFooter />
-    </aside>
-  )
-}
-
-const subLink =
-  'flex items-center gap-3 rounded-lg py-1.5 pl-9 pr-3 text-[14px] text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground'
-const subLinkActive = 'bg-brand-soft text-foreground'
-
-const themes: { id: Theme; label: string; icon: typeof Sun }[] = [
-  { id: 'light', label: 'Light', icon: Sun },
-  { id: 'dark', label: 'Dark', icon: Moon },
-  { id: 'system', label: 'System', icon: Monitor },
-]
-
-function SidebarFooter() {
-  const theme = useEditor((s) => s.theme)
-  const setTheme = useEditor((s) => s.setTheme)
+  const setCommandOpen = useEditor((s) => s.setCommandOpen)
   const openPhone = useEditor((s) => s.setPhoneDialogOpen)
 
   return (
-    <div className="flex items-center justify-between border-t px-5 py-4">
-      <div
-        className="flex rounded-lg bg-muted p-0.5"
-        role="radiogroup"
-        aria-label="Theme"
-      >
-        {themes.map(({ id, label, icon: Icon }) => (
-          <Tooltip key={id}>
-            <TooltipTrigger asChild>
-              <button
-                type="button"
-                aria-pressed={theme === id}
-                aria-label={label}
-                onClick={() => setTheme(id)}
-                className={cn(
-                  'grid size-7 place-items-center rounded-md text-muted-foreground transition-colors',
-                  theme === id && 'bg-background text-foreground shadow-sm',
-                )}
-              >
-                <Icon className="size-3.5" />
-              </button>
-            </TooltipTrigger>
-            <TooltipContent>{label}</TooltipContent>
-          </Tooltip>
-        ))}
+    <>
+      <div className="px-2 pb-2">
+        <button
+          type="button"
+          onClick={() => setCommandOpen(true)}
+          className={cn(row, 'bg-foreground/[0.05] pl-2 text-muted-foreground')}
+        >
+          <Search />
+          <span className="flex-1">Search</span>
+          <span className="text-[11px]">{isMac ? '⌘K' : 'Ctrl K'}</span>
+        </button>
       </div>
-      <Button variant="ghost" size="sm" onClick={() => openPhone(true)}>
-        <Smartphone />
-        Open on phone
-      </Button>
-    </div>
+
+      <nav className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
+        <SectionLabel>Projects</SectionLabel>
+        {projects.length === 0 && (
+          <p className="px-2 py-1 text-muted-foreground">
+            No projects yet. Add one under <code>projects/</code>.
+          </p>
+        )}
+        <ul>
+          {projects.map((project) => (
+            <Project key={project.slug} project={project} />
+          ))}
+        </ul>
+      </nav>
+
+      <footer className="flex shrink-0 items-center gap-0.5 p-2">
+        <MenuButton label="Settings" entries={settingsMenu} className={toolButton}>
+          <Settings />
+        </MenuButton>
+        <ToolButton label="Open on phone" onClick={() => openPhone(true)}>
+          <Smartphone />
+        </ToolButton>
+      </footer>
+    </>
+  )
+}
+
+const isMac = /Mac/.test(navigator.platform)
+
+function settingsMenu(): MenuEntry[] {
+  const { theme, setTheme, setCommandOpen, setPhoneDialogOpen, toggleSidebar } =
+    useEditor.getState()
+  const option = (id: Theme, label: string, icon: LucideIcon): MenuEntry => ({
+    label,
+    icon,
+    checked: theme === id,
+    onSelect: () => setTheme(id),
+  })
+  const key = isMac ? '⌘' : 'Ctrl '
+  return [
+    {
+      label: 'Search',
+      icon: Search,
+      shortcut: `${key}K`,
+      onSelect: () => setCommandOpen(true),
+    },
+    {
+      label: 'Open on phone',
+      icon: Smartphone,
+      onSelect: () => setPhoneDialogOpen(true),
+    },
+    'separator',
+    {
+      label: 'Appearance',
+      icon: Palette,
+      submenu: [
+        option('system', 'System', Monitor),
+        option('light', 'Light', Sun),
+        option('dark', 'Dark', Moon),
+      ],
+    },
+    {
+      label: 'Hide sidebar',
+      icon: PanelLeft,
+      shortcut: desktop && `${key}\\`,
+      onSelect: toggleSidebar,
+    },
+  ]
+}
+
+function SectionLabel({ children }: { children: ReactNode }) {
+  return (
+    <p className="px-2 pb-1 pt-2 text-[11px] font-semibold text-muted-foreground">
+      {children}
+    </p>
+  )
+}
+
+function Project({ project }: { project: ProjectEntry }) {
+  const { slug } = project
+  const params = useParams({ strict: false }) as { project?: string }
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
+  const current = params.project === slug
+  // Open with its project until you fold or unfold it yourself.
+  const [choice, setChoice] = useState<boolean | null>(null)
+  const open = (choice ?? current) && project.hasApp
+  const name = project.project?.name ?? slug
+
+  const play = (inside = '') =>
+    void navigate({ to: '/p/$project/play/$', params: { project: slug, _splat: inside } })
+  const insidePath = pathname.startsWith(`/p/${slug}/play`)
+    ? pathname.slice(`/p/${slug}/play`.length).replace(/^\/+|\/+$/g, '')
+    : null
+  const screens = open
+    ? projectScreens(getHostRouter(), slug).filter((s) => s.url !== null)
+    : []
+
+  return (
+    <li>
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: the right-click menu repeats what's reachable elsewhere */}
+      <div
+        className={cn(
+          row,
+          'gap-0 pl-0',
+          current && pathname === `/p/${slug}` && selected,
+        )}
+        onContextMenu={contextMenu(() => [
+          {
+            label: 'Play',
+            icon: Play,
+            onSelect: () => play(),
+            disabled: !project.hasApp,
+          },
+          ...revealEntries(`projects/${slug}/project.json`),
+        ])}
+      >
+        <button
+          type="button"
+          aria-label={open ? `Collapse ${name}` : `Expand ${name}`}
+          aria-expanded={open}
+          onClick={() => setChoice(!open)}
+          className={cn(
+            'grid h-7 w-5 shrink-0 place-items-center outline-none focus-visible:ring-2 focus-visible:ring-brand [&_svg]:size-3 [&_svg]:transition-transform',
+            !project.hasApp && 'invisible',
+          )}
+        >
+          <ChevronRight className={cn(open && 'rotate-90')} />
+        </button>
+        <Link
+          to="/p/$project"
+          params={{ project: slug }}
+          className="flex h-full min-w-0 flex-1 items-center gap-2 outline-none focus-visible:ring-2 focus-visible:ring-brand"
+        >
+          <Folder />
+          <span className="truncate">{name}</span>
+        </Link>
+      </div>
+
+      {open && (
+        <ul>
+          <Item
+            icon={Play}
+            label="Play"
+            active={insidePath === ''}
+            link={{ to: '/p/$project/play/$', params: { project: slug, _splat: '' } }}
+          />
+          {projectBoards(project).map((board) => (
+            <Item
+              key={board.slug}
+              icon={LayoutGrid}
+              label={board.name}
+              active={pathname === `/p/${slug}/boards/${board.slug}`}
+              link={{
+                to: '/p/$project/boards/$board',
+                params: { project: slug, board: board.slug },
+              }}
+            />
+          ))}
+          <li className="pl-5">
+            <SectionLabel>Screens</SectionLabel>
+          </li>
+          {screens.map((screen) => {
+            const inside = (screen.url as string).slice(slug.length + 2)
+            const file = fileForRoute(screen.routeId, slug)
+            return (
+              <Item
+                key={screen.routeId}
+                icon={Smartphone}
+                label={screen.name}
+                active={inside !== '' && insidePath === inside}
+                link={{
+                  to: '/p/$project/play/$',
+                  params: { project: slug, _splat: inside },
+                }}
+                menu={() => [
+                  { label: 'Play from here', icon: Play, onSelect: () => play(inside) },
+                  ...(file ? revealEntries(file) : []),
+                ]}
+              />
+            )
+          })}
+        </ul>
+      )}
+    </li>
+  )
+}
+
+/** Only the desktop app can open a folder. */
+function revealEntries(path: string): MenuEntry[] {
+  if (!desktop) return []
+  return [
+    'separator',
+    {
+      label: isMac ? 'Show in Finder' : 'Show in folder',
+      icon: FolderSearch,
+      onSelect: () => desktop?.reveal(path),
+    },
+  ]
+}
+
+function Item({
+  icon: Icon,
+  label,
+  active,
+  link,
+  menu,
+}: {
+  icon: LucideIcon
+  label: string
+  active: boolean
+  link: LinkProps
+  menu?: () => MenuEntry[]
+}) {
+  return (
+    <li onContextMenu={menu && contextMenu(menu)}>
+      <Link
+        {...link}
+        aria-current={active ? 'page' : undefined}
+        className={cn(row, 'pl-7', active && selected)}
+      >
+        <Icon />
+        <span className="truncate">{label}</span>
+      </Link>
+    </li>
   )
 }

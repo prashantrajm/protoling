@@ -11,7 +11,7 @@ export interface ScreenVariant {
 }
 
 export interface ScreenMeta {
-  /** Display name in boards, the inspector and menus. */
+  /** Display name on boards and in menus. */
   name: string
   /** Named timings for this screen. Read them with `useMotion(key)`. */
   motion?: MotionTokens
@@ -25,7 +25,7 @@ declare module '@tanstack/react-router' {
   interface StaticDataRouteOption {
     /**
      * Marks the route as a screen: it gets a name, motion tokens and
-     * variants, and appears on boards and in the inspector.
+     * variants, and appears on boards and in the sidebar.
      */
     screen?: ScreenMeta
     /** How this route appears over its parent. Needs the parent to render <StackScreen>. */

@@ -33,7 +33,7 @@ export function MiniAppFrame({
   playing?: boolean
   timeScale?: number
   replayKey?: number
-  /** Called with this frame's router, e.g. so an inspector can follow it. */
+  /** Called with this frame's router, so others can follow where it is. */
   onRouter?: (router: AnyRouter | null) => void
   className?: string
   style?: CSSProperties

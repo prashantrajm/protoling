@@ -1,40 +1,23 @@
-import { createFileRoute, Link, notFound, useNavigate } from '@tanstack/react-router'
-import {
-  ChevronLeft,
-  ExternalLink,
-  Link2,
-  Maximize,
-  Minimize,
-  PanelRight,
-  RotateCcw,
-  Share,
-  Smartphone,
-  Snail,
-} from 'lucide-react'
-import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
+import { createFileRoute, notFound, useNavigate } from '@tanstack/react-router'
+import { ChevronDown, ExternalLink, Link2, Maximize, Minimize, Share } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useHotkeys } from 'react-hotkeys-hook'
-import { Inspector } from '@/components/inspector/Inspector'
 import { VariantSwitcher } from '@/components/preview/VariantSwitcher'
+import { MenuButton } from '@/components/shell/Menu'
+import { PlaybackTools } from '@/components/shell/PlaybackTools'
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
-import { Kbd } from '@/components/ui/kbd'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+  ToolButton,
+  Toolbar,
+  ToolSeparator,
+  toolButton,
+} from '@/components/shell/Toolbar'
 import { type FromApp, readMessage, type ScreenSnapshot, type ToApp } from '@/lib/bridge'
+import { useChatContext } from '@/lib/chat'
+import { desktop } from '@/lib/desktop'
 import { deviceIds, devices, getDevice } from '@/lib/devices'
 import { useEditor, useTimeScale } from '@/lib/editor'
+import { handoffEntry } from '@/lib/handoff-menu'
 import { appPath, copyPreviewLink, openPreview } from '@/lib/preview-link'
-import { fileForRoute } from '@/lib/screens'
 import { cn } from '@/lib/utils'
 import { findProject, useProjectEntry, useWorkspace } from '@/lib/workspace/store'
 
@@ -63,14 +46,11 @@ function PlayPage() {
   const [deviceId, setDeviceId] = useState(entry?.project?.device ?? 'iphone-17-pro')
   const [scale, setScale] = useState(1)
   const [fullscreen, setFullscreen] = useState(false)
-  const [inspector, setInspector] = useState(true)
 
   const timeScale = useTimeScale()
-  const slowMotion = useEditor((s) => s.slowMotion)
   const toggleSlowMotion = useEditor((s) => s.toggleSlowMotion)
   const replayAll = useEditor((s) => s.replayAll)
   const replayTick = useEditor((s) => s.replayTick)
-  const openPhone = useEditor((s) => s.setPhoneDialogOpen)
   const device = getDevice(deviceId)
 
   // The iframe loads once; after that the app navigates itself and reports back.
@@ -84,8 +64,8 @@ function PlayPage() {
     if (ready) send({ type: 'pl:settings', timeScale, device: deviceId })
   }, [ready, send, timeScale, deviceId])
 
-  // Where the app last said it was. If the page URL moves somewhere else
-  // (search, back), take the app there.
+  // Where the app last said it was. If the page URL moves somewhere else (the
+  // sidebar, search, back), take the app there.
   const reported = useRef<string | null>(null)
   useEffect(() => {
     const inside = _splat ?? ''
@@ -132,7 +112,6 @@ function PlayPage() {
         const { key } = message
         if (key === 'r') replayAll()
         else if (key === 's') toggleSlowMotion()
-        else if (key === 'i') setInspector((v) => !v)
         else if (key === 'escape') void backToProject()
         else if (/^[1-9]$/.test(key) && screen) {
           const option = screen.variants[Number(key) - 1]
@@ -157,7 +136,6 @@ function PlayPage() {
     backToProject,
     fullscreen,
   ])
-  useHotkeys('i', () => setInspector((v) => !v))
   useHotkeys(
     '1,2,3,4,5,6,7,8,9',
     (e) => {
@@ -173,7 +151,7 @@ function PlayPage() {
     if (!el) return
     const observer = new ResizeObserver(([e]) => {
       const { width, height } = e.contentRect
-      setScale(Math.min(1, (height - 96) / device.height, (width - 48) / device.width))
+      setScale(Math.min(1, (height - 80) / device.height, (width - 48) / device.width))
     })
     observer.observe(el)
     return () => observer.disconnect()
@@ -186,76 +164,70 @@ function PlayPage() {
   }, [])
 
   const name = entry?.project?.name ?? project
+  useChatContext(project, screen)
 
   return (
     <div className="flex h-full">
-      <div className="flex min-w-0 flex-1 flex-col bg-canvas">
-        <header className="flex items-center justify-between gap-3 px-4 py-3">
-          <Link
-            to="/p/$project"
-            params={{ project }}
-            className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-sm text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
+      <Toolbar title={screen?.name ?? name} detail={screen ? name : undefined}>
+        <MenuButton
+          label="Device"
+          align="end"
+          className={cn(toolButton, 'flex items-center gap-1 px-2')}
+          entries={() =>
+            deviceIds.map((id) => ({
+              label: devices[id].name,
+              checked: id === deviceId,
+              onSelect: () => setDeviceId(id),
+            }))
+          }
+        >
+          {device.name}
+          <ChevronDown className="size-3.5!" />
+        </MenuButton>
+        <ToolSeparator />
+        <PlaybackTools />
+        <MenuButton
+          label="Share preview"
+          align="end"
+          className={toolButton}
+          entries={() => {
+            // Read when it opens: the screen and variant on the phone right now.
+            const path = appPath(project, _splat ?? '', window.location.search)
+            return [
+              {
+                label: 'Copy preview link',
+                icon: Link2,
+                onSelect: () => void copyPreviewLink(path),
+              },
+              {
+                label: 'Open preview',
+                icon: ExternalLink,
+                onSelect: () => openPreview(path),
+              },
+              ...handoffEntry(screen),
+            ]
+          }}
+        >
+          <Share />
+        </MenuButton>
+        {!desktop && (
+          <ToolButton
+            label={fullscreen ? 'Exit full screen' : 'Full screen'}
+            onClick={() =>
+              fullscreen
+                ? void document.exitFullscreen()
+                : void document.documentElement.requestFullscreen()
+            }
           >
-            <ChevronLeft className="size-4" />
-            {name}
-          </Link>
-          <div className="flex items-center gap-1">
-            <Select value={deviceId} onValueChange={setDeviceId}>
-              <SelectTrigger size="sm" className="w-44 bg-background" aria-label="Device">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {deviceIds.map((id) => (
-                  <SelectItem key={id} value={id}>
-                    {devices[id].name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <HeaderButton label="Replay" shortcut="R" onClick={replayAll}>
-              <RotateCcw />
-            </HeaderButton>
-            <HeaderButton
-              label="Slow motion"
-              shortcut="S"
-              onClick={toggleSlowMotion}
-              active={slowMotion}
-            >
-              <Snail />
-            </HeaderButton>
-            <SharePreview
-              path={() => appPath(project, _splat ?? '', window.location.search)}
-            />
-            <HeaderButton label="Open on phone" onClick={() => openPhone(true)}>
-              <Smartphone />
-            </HeaderButton>
-            <HeaderButton
-              label={fullscreen ? 'Exit full screen' : 'Full screen'}
-              onClick={() =>
-                fullscreen
-                  ? void document.exitFullscreen()
-                  : void document.documentElement.requestFullscreen()
-              }
-            >
-              {fullscreen ? <Minimize /> : <Maximize />}
-            </HeaderButton>
-            <HeaderButton
-              label="Inspector"
-              shortcut="I"
-              onClick={() => setInspector((v) => !v)}
-              active={inspector}
-            >
-              <PanelRight />
-            </HeaderButton>
-          </div>
-        </header>
-
+            {fullscreen ? <Minimize /> : <Maximize />}
+          </ToolButton>
+        )}
+      </Toolbar>
+      <div className="flex min-w-0 flex-1 flex-col bg-canvas">
         <div ref={stage} className="flex min-h-0 flex-1 items-center justify-center">
           <div style={{ width: device.width * scale }}>
             <div className="mb-2 flex items-center justify-between px-1">
-              <span className="text-[15px] font-medium text-frame-label">
-                {screen?.name ?? name}
-              </span>
+              <span className="font-medium text-frame-label">{screen?.name ?? name}</span>
               {screen && (
                 <VariantSwitcher
                   options={screen.variants}
@@ -285,90 +257,9 @@ function PlayPage() {
                 }}
               />
             </div>
-            <p className="mt-3 text-center text-[13px] text-muted-foreground">
-              <Kbd>R</Kbd> replay · <Kbd>S</Kbd> slow motion · <Kbd>1</Kbd>–<Kbd>9</Kbd>{' '}
-              variants · <Kbd>Esc</Kbd> back
-            </p>
           </div>
         </div>
       </div>
-      {inspector && (
-        <Inspector
-          screen={screen}
-          file={screen ? fileForRoute(screen.routeId, project) : null}
-          onVariant={chooseVariant}
-        />
-      )}
     </div>
-  )
-}
-
-function HeaderButton({
-  label,
-  shortcut,
-  onClick,
-  active,
-  children,
-}: {
-  label: string
-  shortcut?: string
-  onClick: () => void
-  active?: boolean
-  children: ReactNode
-}) {
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <button
-          type="button"
-          onClick={onClick}
-          aria-label={label}
-          aria-pressed={active}
-          className={cn(
-            'grid size-9 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground [&_svg]:size-[18px]',
-            active && 'bg-brand-soft text-brand',
-          )}
-        >
-          {children}
-        </button>
-      </TooltipTrigger>
-      <TooltipContent className="flex items-center gap-2">
-        {label}
-        {shortcut && <Kbd>{shortcut}</Kbd>}
-      </TooltipContent>
-    </Tooltip>
-  )
-}
-
-/**
- * Share: the app on its own at this site's address, for anyone to open.
- * The path is read when you click, so it's always the screen and variant on
- * the phone right now.
- */
-function SharePreview({ path }: { path: () => string }) {
-  return (
-    <DropdownMenu>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <DropdownMenuTrigger
-            aria-label="Share preview"
-            className="grid size-9 place-items-center rounded-lg text-muted-foreground outline-none transition-colors hover:bg-foreground/5 hover:text-foreground focus-visible:ring-2 focus-visible:ring-brand [&_svg]:size-[18px]"
-          >
-            <Share />
-          </DropdownMenuTrigger>
-        </TooltipTrigger>
-        <TooltipContent>Share preview</TooltipContent>
-      </Tooltip>
-      <DropdownMenuContent align="end" className="w-56">
-        <DropdownMenuItem onSelect={() => void copyPreviewLink(path())}>
-          <Link2 />
-          Copy preview link
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => openPreview(path())}>
-          <ExternalLink />
-          Open preview
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
   )
 }

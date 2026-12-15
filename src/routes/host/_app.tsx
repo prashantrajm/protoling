@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet } from '@tanstack/react-router'
 import { useEffect } from 'react'
+import { AppShell } from '@/components/shell/AppShell'
 import { CommandPalette } from '@/components/shell/CommandPalette'
 import { GlobalHotkeys } from '@/components/shell/GlobalHotkeys'
 import { PhoneDialog } from '@/components/shell/PhoneDialog'
@@ -22,7 +23,9 @@ function AppLayout() {
 
   return (
     <TooltipProvider delayDuration={400}>
-      <Outlet />
+      <AppShell>
+        <Outlet />
+      </AppShell>
       <GlobalHotkeys />
       <CommandPalette />
       <PhoneDialog />

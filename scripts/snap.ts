@@ -65,9 +65,9 @@ try {
       await page.goto(play, { waitUntil: 'networkidle' })
       await phone.waitFor()
       if (device) {
-        await page.getByRole('combobox', { name: 'Device' }).click()
+        await page.getByRole('button', { name: 'Device' }).click()
         await page
-          .getByRole('option')
+          .getByRole('menuitem')
           .filter({ hasText: new RegExp(`^${device.replace(/-/g, ' ')}$`, 'i') })
           .first()
           .click()
