@@ -1,13 +1,15 @@
 import { type AnyRouter, useNavigate, useRouterState } from '@tanstack/react-router'
 import { Handle, type Node, type NodeProps, Position } from '@xyflow/react'
-import { Link2, Play, RotateCcw } from 'lucide-react'
+import { Layers, Link2, Play, RotateCcw } from 'lucide-react'
 import { memo, useEffect, useState } from 'react'
 import { MiniAppFrame } from '@/components/app/MiniAppFrame'
-import { VariantSwitcher } from '@/components/preview/VariantSwitcher'
+import { VariantSwitcher, variantEntries } from '@/components/preview/VariantSwitcher'
+import { contextMenu } from '@/components/shell/Menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import type { ResolvedFrame } from '@/lib/boards'
 import type { Device } from '@/lib/devices'
 import { useEditor, useTimeScale } from '@/lib/editor'
+import { handoffEntry } from '@/lib/handoff-menu'
 import { copyPreviewLink } from '@/lib/preview-link'
 import { topScreenSnapshot } from '@/lib/snapshot'
 import { cn } from '@/lib/utils'
@@ -17,11 +19,6 @@ import { useBoardUi } from './board-ui'
 export type FrameNodeData = { frame: ResolvedFrame; project: string; device: Device }
 export type FrameNodeType = Node<FrameNodeData, 'frame'>
 
-/**
- * One app state on a board: label row, the live app, size caption. The app
- * is interactive (`nodrag nopan`); a selected frame also takes the scroll
- * wheel so scrollable screens scroll.
- */
 export const FrameNode = memo(function FrameNode({ data }: NodeProps<FrameNodeType>) {
   const { frame, project, device } = data
   const selected = useBoardUi((s) => s.selected === frame.id)
@@ -36,8 +33,43 @@ export const FrameNode = memo(function FrameNode({ data }: NodeProps<FrameNodeTy
 
   useEffect(() => setFrameRouter(frame.id, router), [frame.id, router, setFrameRouter])
 
+  const copyLink = () => {
+    const here = current(router, frame.url)
+    void copyPreviewLink(here.pathname + here.search)
+  }
+  const play = () =>
+    // Read the frame's location at click time: it may have navigated.
+    void navigate({
+      to: '/p/$project/play/$',
+      params: { project, _splat: playPath(router, frame.url, project) },
+      search: playSearch(router, frame.url) as never,
+    })
+  const menu = contextMenu(() => {
+    select(frame.id)
+    const snapshot = useBoardUi.getState().snapshots[frame.id]
+    return [
+      { label: 'Play from here', icon: Play, onSelect: play },
+      { label: 'Replay', icon: RotateCcw, onSelect: () => replayFrame(frame.id) },
+      ...(router && snapshot && snapshot.variants.length > 1
+        ? [
+            {
+              label: 'Variant',
+              icon: Layers,
+              submenu: variantEntries(snapshot.variants, snapshot.variantId, (id) =>
+                setVariantInUrl(router, snapshot.key, id),
+              ),
+            },
+          ]
+        : []),
+      'separator',
+      { label: 'Copy preview link', icon: Link2, onSelect: copyLink },
+      ...handoffEntry(snapshot),
+    ]
+  })
+
   return (
-    <div className="group" style={{ width: device.width }}>
+    // biome-ignore lint/a11y/noStaticElementInteractions: the menu repeats the buttons above the frame
+    <div className="group" style={{ width: device.width }} onContextMenu={menu}>
       <div
         className="flex h-10 items-center gap-1.5"
         onPointerDown={() => select(frame.id)}
@@ -60,30 +92,13 @@ export const FrameNode = memo(function FrameNode({ data }: NodeProps<FrameNodeTy
             selected && 'opacity-100',
           )}
         >
-          <IconButton
-            label="Copy preview link"
-            onClick={() => {
-              // The frame's current screen and variant, which may differ from its start.
-              const here = current(router, frame.url)
-              void copyPreviewLink(here.pathname + here.search)
-            }}
-          >
+          <IconButton label="Copy preview link" onClick={copyLink}>
             <Link2 className="size-4" />
           </IconButton>
           <IconButton label="Replay from the start" onClick={() => replayFrame(frame.id)}>
             <RotateCcw className="size-4" />
           </IconButton>
-          <IconButton
-            label="Play from here"
-            onClick={() =>
-              // Read the frame's location at click time: it may have navigated.
-              void navigate({
-                to: '/p/$project/play/$',
-                params: { project, _splat: playPath(router, frame.url, project) },
-                search: playSearch(router, frame.url) as never,
-              })
-            }
-          >
+          <IconButton label="Play from here" onClick={play}>
             <Play className="size-4" />
           </IconButton>
         </div>
@@ -129,7 +144,6 @@ export const FrameNode = memo(function FrameNode({ data }: NodeProps<FrameNodeTy
   )
 })
 
-/** The frame's current screen and its variant switcher, following its router. */
 function FrameLabel({
   id,
   fallback,

@@ -2,18 +2,11 @@ import type { BoardDefinition } from '@/runtime/board'
 import { formatIssues, projectSchema } from '../schema'
 import { type ProjectEntry, useWorkspace } from './store'
 
-/**
- * Discovers project metadata and boards under projects/. The apps themselves
- * are TanStack route files, mounted by vite.config.ts.
- *
- * This module accepts its own hot updates and exports nothing, so editing a
- * project.json or board updates the store without a reload.
- */
+// Exports nothing, so it can accept its own hot updates without a reload.
 const projectFiles = import.meta.glob<unknown>('/projects/*/project.json', {
   eager: true,
   import: 'default',
 })
-// Keys only: is there an app/ to mount?
 const appRoots = import.meta.glob('/projects/*/app/route.tsx')
 const boardFiles = import.meta.glob<unknown>('/projects/*/boards/*.ts', {
   eager: true,

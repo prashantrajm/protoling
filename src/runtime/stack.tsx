@@ -1,16 +1,5 @@
-/**
- * Native-style navigation on plain TanStack Router.
- *
- * A stack is nested routes: at /orbit/today/detail both "today" and "detail"
- * are matched, so the screen underneath stays mounted like a native
- * navigation stack. A screen that can present others renders its content in
- * <StackScreen>, which layers the matched child route on top according to the
- * child's `staticData.presentation`.
- *
- * Going back animates first, then navigates. TanStack's route hooks throw
- * once their route is no longer matched, so a screen can't animate out after
- * navigation. Animating first also makes edge swipe-back interactive.
- */
+// Going back animates first, then navigates: TanStack's route hooks throw once
+// their route is no longer matched, so a screen can't animate out afterwards.
 import { Outlet, useMatch, useMatches, useRouter } from '@tanstack/react-router'
 import {
   AnimatePresence,
@@ -48,10 +37,6 @@ export const defaultPresentTransition: MotionToken = {
 
 const LayerContext = createContext<{ dismiss: () => void } | null>(null)
 
-/**
- * Dismisses the screen that's on top: plays its push, sheet or full-screen
- * animation in reverse, then navigates back to the screen underneath.
- */
 export function useDismiss(): () => void {
   const layer = useContext(LayerContext)
   const router = useRouter()
@@ -88,7 +73,6 @@ export function StackScreen({ children }: { children: ReactNode }) {
     [tokenKey, app.timeScale],
   )
 
-  // Only pushes move the parent; sheets move the whole app via sheetProgress.
   const progress = useMotionValue(0)
   const parentX = useTransform(progress, [0, 1], [0, -size.width * 0.3])
   const parentDim = useTransform(progress, [0, 1], [0, 0.12])
@@ -183,13 +167,11 @@ function Layer({
   const controls = useDragControls()
   const dismissing = useRef(false)
 
-  // Keep progress (which drives what's underneath) in step with this layer.
   useEffect(
     () => offset.on('change', (v) => progress.set(1 - v / distance)),
     [offset, progress, distance],
   )
 
-  // Present once, on mount. Later renders must not restart it mid-dismiss.
   // biome-ignore lint/correctness/useExhaustiveDependencies: mount-only
   useEffect(() => {
     const a = animate(offset, 0, transition)
@@ -258,7 +240,6 @@ function Layer({
       >
         <Outlet />
         {push && (
-          // Swipe from the left edge to go back, like iOS.
           <div
             className="absolute inset-y-0 left-0 z-10 w-5"
             onPointerDown={(e) => controls.start(e)}

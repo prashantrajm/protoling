@@ -34,11 +34,6 @@ import { setVariantInUrl } from '@/runtime/screen'
 import { FrameContext } from './frame-context'
 import { PhoneMenu, useThreeFingerTap } from './PhoneMenu'
 
-/**
- * Wraps every route of a project. Provides the device, safe areas, playback
- * state and a layer for sheets above the app's own UI, and draws the status
- * bar when the app isn't on a real phone.
- */
 export function MiniAppHost({
   project,
   children,
@@ -50,7 +45,6 @@ export function MiniAppHost({
   const entry = useProjectEntry(project)
   const router = useRouter()
   const wide = useWideViewport()
-  // Opened directly: edge to edge on a phone, in a phone frame on a desktop.
   const mode: AppMode = frame
     ? 'frame'
     : window.parent !== window
@@ -59,7 +53,6 @@ export function MiniAppHost({
         ? 'present'
         : 'device'
 
-  // Settings the play page sends into the iframe.
   const [remote, setRemote] = useState<{ timeScale: number; device?: string }>({
     timeScale: 1,
   })
@@ -112,7 +105,6 @@ export function MiniAppHost({
 
   const screen = useTopScreen(project)
 
-  // Opened directly or in the play iframe, the app owns the whole page.
   useEffect(() => {
     if (mode === 'frame') return
     document.documentElement.classList.add('pl-standalone')
@@ -183,7 +175,6 @@ export function MiniAppHost({
 
 const wideQuery = '(min-width: 640px) and (min-height: 560px)'
 
-/** Big enough to show a phone in a frame, rather than filling the screen. */
 function useWideViewport(): boolean {
   return useSyncExternalStore(
     (onChange) => {
@@ -195,10 +186,6 @@ function useWideViewport(): boolean {
   )
 }
 
-/**
- * The app alone, centred at real device size and scaled down to fit when the
- * window is short. What a client sees when you send them a link.
- */
 function PresentationStage({
   device,
   children,
@@ -241,7 +228,6 @@ function PresentationStage({
   )
 }
 
-/** The deepest matched route that declares `staticData.screen`. */
 function useTopScreen(project: string): ScreenSnapshot | null {
   const matches = useMatches()
   return useMemo(() => topScreenSnapshot(matches, project), [matches, project])
@@ -256,7 +242,6 @@ function post(message: FromApp) {
 const forwardedKeys = new Set([
   'r',
   's',
-  'i',
   'escape',
   '1',
   '2',
@@ -269,7 +254,6 @@ const forwardedKeys = new Set([
   '9',
 ])
 
-/** In the play page's iframe: report where the app is, accept settings. */
 function IframeBridge({
   screen,
   onSettings,
@@ -293,6 +277,9 @@ function IframeBridge({
       if (message.type === 'pl:settings')
         onSettings({ timeScale: message.timeScale, device: message.device })
       if (message.type === 'pl:replay') onReplay()
+      // Replaces, because the play page already added a history entry for it.
+      if (message.type === 'pl:navigate')
+        void router.navigate({ href: message.href, replace: true })
       if (message.type === 'pl:variant') setVariantInUrl(router, message.key, message.id)
     }
     const onKey = (event: KeyboardEvent) => {
@@ -314,7 +301,6 @@ function IframeBridge({
   return null
 }
 
-/** On a real phone: hidden menu on three-finger tap or ⌘/Ctrl + . */
 function DeviceMenu({
   project,
   screen,
@@ -324,8 +310,6 @@ function DeviceMenu({
   screen: TopScreen
   mode: 'device' | 'present'
 }) {
-  // Preview mode by default: the menu restarts the app. Only on your own dev
-  // server does it offer Exit preview, back into Protoling's tooling.
   const canExit = import.meta.env.DEV && config.mode !== 'share'
   const router = useRouter()
   const [open, setOpen] = useState(false)
@@ -333,7 +317,6 @@ function DeviceMenu({
   openRef.current = open
   useThreeFingerTap(() => setOpen((o) => !o))
 
-  // Exit to Protoling's project page, or restart the app.
   const leave = useCallback(() => {
     setOpen(false)
     if (canExit) void router.navigate({ to: '/p/$project', params: { project } } as never)
@@ -346,7 +329,6 @@ function DeviceMenu({
         event.preventDefault()
         setOpen((o) => !o)
       } else if (event.key === 'Escape') {
-        // Escape closes the menu first; it only exits when there's tooling to exit to.
         if (openRef.current) setOpen(false)
         else if (canExit) leave()
       }

@@ -14,7 +14,6 @@ export interface ProjectEntry {
   slug: string
   project: Project | null
   error: string | null
-  /** False until projects/<slug>/app/route.tsx exists. */
   hasApp: boolean
   boards: BoardEntry[]
 }
@@ -22,7 +21,6 @@ export interface ProjectEntry {
 interface WorkspaceState {
   projects: ProjectEntry[]
   meta: Meta | null
-  /** Replaces everything read from disk. Called by the registry on load and HMR. */
   hydrate: (projects: ProjectEntry[]) => void
   refreshMeta: () => Promise<void>
 }
@@ -48,7 +46,6 @@ export function useProjectEntry(slug: string): ProjectEntry | undefined {
   return useWorkspace((s) => findProject(s.projects, slug))
 }
 
-/** Project slugs that are mounted as mini apps. */
 export function useAppProjects(): string[] {
   // Shallow-compared: a new array on every read would re-render forever.
   return useWorkspace(

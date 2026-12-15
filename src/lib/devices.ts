@@ -1,10 +1,4 @@
-/**
- * Device catalog. Sizes are CSS points (iOS) or dp (Android), which is what a
- * web layout sees on the real device. Safe areas are portrait insets.
- *
- * Frames are drawn as plain rounded rectangles plus our own status bar and
- * Dynamic Island SVGs. No manufacturer artwork is used.
- */
+// Sizes are CSS points (iOS) or dp (Android). Safe areas are portrait insets.
 export type DeviceId =
   | 'iphone-17-pro'
   | 'iphone-17-pro-max'
@@ -21,10 +15,8 @@ export interface Device {
   platform: 'ios' | 'android'
   width: number
   height: number
-  /** Display corner radius, in the same units as width and height. */
   radius: number
   safeArea: { top: number; right: number; bottom: number; left: number }
-  /** Top cut-out drawn over the screen. */
   cutout: 'dynamic-island' | 'punch-hole' | 'none'
 }
 

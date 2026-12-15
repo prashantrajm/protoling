@@ -19,6 +19,11 @@
           saved === 'dark' ||
           (saved !== 'light' &&
             window.matchMedia('(prefers-color-scheme: dark)').matches)
+        if (window.protoling) {
+          document.documentElement.classList.add('desktop')
+          if (window.protoling.platform === 'darwin')
+            document.documentElement.classList.add('desktop-mac')
+        }
         if (dark) document.documentElement.classList.add('dark')
       })()
     </script>

@@ -5,11 +5,6 @@ import { prefersReducedMotion } from '@/lib/editor'
 import { cn } from '@/lib/utils'
 import { Thumbnail } from './Thumbnail'
 
-/**
- * A card with live app frames. Hover or keyboard focus plays them; leaving
- * stops and resets. Reduced motion keeps it still with a play button. On
- * touch, a tap opens the link.
- */
 export function PreviewCard({
   link,
   urls,
@@ -59,7 +54,7 @@ export function PreviewCard({
     >
       <div
         className={cn(
-          'relative aspect-[1.12] overflow-hidden rounded-xl border bg-canvas transition-[border-color,box-shadow] has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-brand',
+          'relative aspect-[1.12] overflow-hidden rounded-lg border bg-canvas transition-[border-color,box-shadow] has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-brand',
           active && 'border-brand ring-1 ring-brand',
         )}
       >
@@ -87,9 +82,8 @@ export function PreviewCard({
           </button>
         )}
       </div>
-      <p className="mt-3 text-[17px] font-medium">{title}</p>
-      {subtitle && <p className="text-[14px] text-muted-foreground">{subtitle}</p>}
-      {playing && <p className="text-[14px] text-muted-foreground">Playing preview</p>}
+      <p className="mt-2 font-medium">{title}</p>
+      {subtitle && <p className="text-[12px] text-muted-foreground">{subtitle}</p>}
     </div>
   )
 }

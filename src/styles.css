@@ -3,6 +3,8 @@
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
 
+@source not "../projects/*/designs";
+
 @custom-variant dark (&:is(.dark *));
 
 html,
@@ -92,7 +94,7 @@ body {
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
   --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
+  --sidebar: #f0f0f2;
   --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: oklch(0.205 0 0);
   --sidebar-primary-foreground: oklch(0.985 0 0);
@@ -101,12 +103,10 @@ body {
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: var(--brand);
 
-  /* Platform accent. Selection, selected variants and keyboard focus. */
   --brand: #8b5cf6;
   --brand-foreground: #ffffff;
   --brand-soft: color-mix(in oklab, #8b5cf6 12%, transparent);
 
-  /* Canvas surface. Prototype colours never read these. */
   --canvas: #f4f5f7;
   --canvas-dot: #d9dce1;
   --frame-border: #c9ced6;
@@ -114,22 +114,22 @@ body {
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
+  --background: #141415;
   --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
+  --card: #1a1a1c;
   --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
+  --popover: #1b1b1d;
   --popover-foreground: oklch(0.985 0 0);
   --primary: oklch(0.922 0 0);
   --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
+  --secondary: #232326;
   --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
+  --muted: #232326;
   --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
+  --accent: #262629;
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
+  --border: oklch(1 0 0 / 9%);
   --input: oklch(1 0 0 / 15%);
   --ring: var(--brand);
   --chart-1: oklch(0.87 0 0);
@@ -137,7 +137,7 @@ body {
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
+  --sidebar: #0b0b0c;
   --sidebar-foreground: oklch(0.985 0 0);
   --sidebar-primary: oklch(0.488 0.243 264.376);
   --sidebar-primary-foreground: oklch(0.985 0 0);
@@ -150,8 +150,8 @@ body {
   --brand-foreground: #ffffff;
   --brand-soft: color-mix(in oklab, #8b5cf6 22%, transparent);
 
-  --canvas: #1f2023;
-  --canvas-dot: #34363b;
+  --canvas: #101011;
+  --canvas-dot: #29292c;
   --frame-border: #3f424a;
   --frame-label: #a1a5ad;
 }
@@ -188,26 +188,11 @@ body {
   animation-play-state: paused !important;
 }
 
-/* Shiki dual themes: colours come from CSS variables so the theme switch is instant. */
-.pl-code pre {
-  /* biome-ignore lint/complexity/noImportantStyles: Shiki sets an inline background */
-  background: transparent !important;
-  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
-}
-.pl-code span {
-  color: var(--shiki-light);
-}
-.dark .pl-code span {
-  color: var(--shiki-dark);
-}
-
-/* Dotted surface behind thumbnails, matching React Flow's background on boards. */
 .pl-dots {
   background-image: radial-gradient(var(--canvas-dot) 1px, transparent 1px);
   background-size: 16px 16px;
 }
 
-/* Boards: arrows attach at frame edges without visible handles. */
 .react-flow .pl-handle {
   opacity: 0;
   pointer-events: none;
@@ -218,12 +203,15 @@ body {
   border: 0;
 }
 
+/* React Flow's dark mode would otherwise paint its own background. */
+.react-flow.dark {
+  --xy-background-color: var(--canvas);
+}
+
 .react-flow__node-frame {
   cursor: default;
 }
 
-/* When a mini app owns the whole page (on a phone, or in the play iframe),
-   it gets the viewport to itself: no page scroll, overscroll or selection. */
 html.pl-standalone,
 html.pl-standalone body {
   overflow: hidden;
@@ -233,4 +221,95 @@ html.pl-standalone body {
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
+}
+
+html.desktop {
+  overflow: hidden;
+  overscroll-behavior: none;
+  cursor: default;
+  -webkit-user-select: none;
+  user-select: none;
+}
+html.desktop :is(a, button, [role="button"]) {
+  cursor: default;
+}
+html.desktop :is(a, img) {
+  -webkit-user-drag: none;
+}
+html.desktop :is(input, textarea, pre, code, [contenteditable]) {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* The chat view covers the right side, so centre things in what's left. */
+html.desktop [data-slot="dialog-content"] {
+  left: calc((100vw - var(--pl-covered, 0px)) / 2);
+  max-width: min(520px, calc(100vw - var(--pl-covered, 0px) - 32px));
+}
+html.desktop [data-sonner-toaster] {
+  /* biome-ignore lint/complexity/noImportantStyles: the toaster sets its position inline */
+  left: calc((100vw - var(--pl-covered, 0px)) / 2) !important;
+}
+
+html.desktop-mac .pl-titlebar {
+  -webkit-app-region: drag;
+}
+html.desktop-mac .pl-titlebar :is(a, button, input, [role="button"]) {
+  -webkit-app-region: no-drag;
+}
+/* A drag area swallows clicks, including the one that should close a menu. */
+html.desktop-mac
+  body:has([data-slot="dropdown-menu-content"], [role="dialog"])
+  .pl-titlebar {
+  -webkit-app-region: no-drag;
+}
+html.desktop-mac:not(.desktop-full-screen) .pl-window-buttons {
+  padding-left: 84px;
+}
+
+.pl-markdown > :not(:first-child) {
+  margin-top: 0.6em;
+}
+.pl-markdown :is(h1, h2, h3, h4, strong) {
+  font-weight: 600;
+}
+.pl-markdown :is(ul, ol) {
+  padding-left: 1.3em;
+}
+.pl-markdown ul {
+  list-style: disc;
+}
+.pl-markdown ol {
+  list-style: decimal;
+}
+.pl-markdown li + li {
+  margin-top: 0.25em;
+}
+.pl-markdown a {
+  color: var(--brand);
+}
+.pl-markdown code {
+  border-radius: 4px;
+  background: var(--muted);
+  padding: 0.1em 0.3em;
+  font-size: 0.9em;
+}
+.pl-markdown pre {
+  overflow-x: auto;
+  border-radius: 8px;
+  background: var(--muted);
+  padding: 0.7em 0.9em;
+}
+.pl-markdown pre code {
+  background: none;
+  padding: 0;
+}
+.pl-markdown table {
+  display: block;
+  overflow-x: auto;
+}
+.pl-markdown :is(th, td) {
+  border-bottom: 1px solid var(--border);
+  padding: 0.3em 0.8em 0.3em 0;
+  text-align: left;
 }

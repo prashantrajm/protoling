@@ -21,6 +21,7 @@ import { Route as OrbitTabsSearchRouteImport } from './../projects/orbit/app/_ta
 import { Route as OrbitTabsTodayRouteRouteImport } from './../projects/orbit/app/_tabs/today/route'
 import { Route as OrbitWelcomeProgressRouteImport } from './../projects/orbit/app/welcome/progress'
 import { Route as AppDotpDotprojectDotindexRouteImport } from './routes/host/_app.p.$project.index'
+import { Route as AppDotpDotprojectDotdesignsRouteImport } from './routes/host/_app.p.$project.designs'
 import { Route as OrbitTabsTodayDetailRouteRouteImport } from './../projects/orbit/app/_tabs/today/detail/route'
 import { Route as AppDotpDotprojectDotboardsDotboardRouteImport } from './routes/host/_app.p.$project.boards.$board'
 import { Route as AppDotpDotprojectDotplayDotsplatRouteImport } from './routes/host/_app.p.$project.play.$'
@@ -85,6 +86,12 @@ const AppDotpDotprojectDotindexRoute =
     path: '/p/$project/',
     getParentRoute: () => AppRoute,
   } as any)
+const AppDotpDotprojectDotdesignsRoute =
+  AppDotpDotprojectDotdesignsRouteImport.update({
+    id: '/p/$project/designs',
+    path: '/p/$project/designs',
+    getParentRoute: () => AppRoute,
+  } as any)
 const OrbitTabsTodayDetailRouteRoute =
   OrbitTabsTodayDetailRouteRouteImport.update({
     id: '/detail',
@@ -121,6 +128,7 @@ export interface FileRoutesByFullPath {
   '/orbit/search': typeof OrbitTabsSearchRoute
   '/orbit/welcome/progress': typeof OrbitWelcomeProgressRoute
   '/orbit/today/detail': typeof OrbitTabsTodayDetailRouteRouteWithChildren
+  '/p/$project/designs': typeof AppDotpDotprojectDotdesignsRoute
   '/p/$project/': typeof AppDotpDotprojectDotindexRoute
   '/p/$project/boards/$board': typeof AppDotpDotprojectDotboardsDotboardRoute
   '/p/$project/play/$': typeof AppDotpDotprojectDotplayDotsplatRoute
@@ -136,6 +144,7 @@ export interface FileRoutesByTo {
   '/orbit/search': typeof OrbitTabsSearchRoute
   '/orbit/welcome/progress': typeof OrbitWelcomeProgressRoute
   '/orbit/today/detail': typeof OrbitTabsTodayDetailRouteRouteWithChildren
+  '/p/$project/designs': typeof AppDotpDotprojectDotdesignsRoute
   '/p/$project': typeof AppDotpDotprojectDotindexRoute
   '/p/$project/boards/$board': typeof AppDotpDotprojectDotboardsDotboardRoute
   '/p/$project/play/$': typeof AppDotpDotprojectDotplayDotsplatRoute
@@ -155,6 +164,7 @@ export interface FileRoutesById {
   '/orbit/_tabs/search': typeof OrbitTabsSearchRoute
   '/orbit/welcome/progress': typeof OrbitWelcomeProgressRoute
   '/orbit/_tabs/today/detail': typeof OrbitTabsTodayDetailRouteRouteWithChildren
+  '/_app/p/$project/designs': typeof AppDotpDotprojectDotdesignsRoute
   '/_app/p/$project/': typeof AppDotpDotprojectDotindexRoute
   '/_app/p/$project/boards/$board': typeof AppDotpDotprojectDotboardsDotboardRoute
   '/_app/p/$project/play/$': typeof AppDotpDotprojectDotplayDotsplatRoute
@@ -173,6 +183,7 @@ export interface FileRouteTypes {
     | '/orbit/search'
     | '/orbit/welcome/progress'
     | '/orbit/today/detail'
+    | '/p/$project/designs'
     | '/p/$project/'
     | '/p/$project/boards/$board'
     | '/p/$project/play/$'
@@ -188,6 +199,7 @@ export interface FileRouteTypes {
     | '/orbit/search'
     | '/orbit/welcome/progress'
     | '/orbit/today/detail'
+    | '/p/$project/designs'
     | '/p/$project'
     | '/p/$project/boards/$board'
     | '/p/$project/play/$'
@@ -206,6 +218,7 @@ export interface FileRouteTypes {
     | '/orbit/_tabs/search'
     | '/orbit/welcome/progress'
     | '/orbit/_tabs/today/detail'
+    | '/_app/p/$project/designs'
     | '/_app/p/$project/'
     | '/_app/p/$project/boards/$board'
     | '/_app/p/$project/play/$'
@@ -301,6 +314,13 @@ declare module '@tanstack/react-router' {
       path: '/p/$project'
       fullPath: '/p/$project/'
       preLoaderRoute: typeof AppDotpDotprojectDotindexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/p/$project/designs': {
+      id: '/_app/p/$project/designs'
+      path: '/p/$project/designs'
+      fullPath: '/p/$project/designs'
+      preLoaderRoute: typeof AppDotpDotprojectDotdesignsRouteImport
       parentRoute: typeof AppRoute
     }
     '/orbit/_tabs/today/detail': {
@@ -406,6 +426,7 @@ const OrbitRouteRouteWithChildren = OrbitRouteRoute._addFileChildren(
 
 interface AppRouteChildren {
   AppDotindexRoute: typeof AppDotindexRoute
+  AppDotpDotprojectDotdesignsRoute: typeof AppDotpDotprojectDotdesignsRoute
   AppDotpDotprojectDotindexRoute: typeof AppDotpDotprojectDotindexRoute
   AppDotpDotprojectDotboardsDotboardRoute: typeof AppDotpDotprojectDotboardsDotboardRoute
   AppDotpDotprojectDotplayDotsplatRoute: typeof AppDotpDotprojectDotplayDotsplatRoute
@@ -413,6 +434,7 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppDotindexRoute: AppDotindexRoute,
+  AppDotpDotprojectDotdesignsRoute: AppDotpDotprojectDotdesignsRoute,
   AppDotpDotprojectDotindexRoute: AppDotpDotprojectDotindexRoute,
   AppDotpDotprojectDotboardsDotboardRoute:
     AppDotpDotprojectDotboardsDotboardRoute,

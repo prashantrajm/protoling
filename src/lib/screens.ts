@@ -2,11 +2,6 @@ import type { AnyRoute, AnyRouter } from '@tanstack/react-router'
 import type { MotionToken } from './schema'
 import { screenKey } from './variant-param'
 
-/**
- * Reads a project's screens from the route tree. A screen is any route with
- * `staticData.screen`. Boards and arrows are derived from this, so there's
- * nothing to declare twice.
- */
 export interface ScreenRoute {
   routeId: string
   key: string
@@ -15,7 +10,6 @@ export interface ScreenRoute {
   url: string | null
   presentation?: string
   transition?: MotionToken
-  /** Route id of the screen that presents this one: its nearest screen ancestor. */
   presenter: string | null
 }
 
@@ -50,7 +44,6 @@ export function projectScreens(router: AnyRouter, project: string): ScreenRoute[
   return out
 }
 
-/** The deepest screen route a URL resolves to. */
 export function screenForUrl(router: AnyRouter, url: string): string | null {
   const [pathname, search = ''] = url.split('?')
   const matches = router.matchRoutes(
@@ -71,10 +64,6 @@ export interface Arrow {
   transition?: MotionToken
 }
 
-/**
- * Arrows between frames, from the route tree: a frame showing a presented
- * screen gets an arrow from the nearest earlier frame showing its presenter.
- */
 export function deriveArrows(
   frames: { id: string; routeId: string | null }[],
   screens: Map<string, Pick<ScreenRoute, 'presenter' | 'presentation' | 'transition'>>,
@@ -101,7 +90,6 @@ export function deriveArrows(
 
 const routeFiles = Object.keys(import.meta.glob('/projects/*/app/**/*.tsx'))
 
-/** Source file for a route id, e.g. "projects/orbit/app/_tabs/today/route.tsx". */
 export function fileForRoute(routeId: string, project: string): string | null {
   const rel = routeId.replace(new RegExp(`^/${project}`), '').replace(/^\//, '')
   const base = `/projects/${project}/app`

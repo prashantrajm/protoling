@@ -14,10 +14,6 @@ export function tween(
   return { type: 'tween', duration, ease }
 }
 
-/**
- * Converts a token into a Motion `transition`. `timeScale` > 1 slows the
- * animation down: durations stretch by that factor and spring shape is kept.
- */
 export function toTransition(token: MotionToken, timeScale = 1): Transition {
   if (token.type === 'spring') {
     return {

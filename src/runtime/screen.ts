@@ -26,11 +26,9 @@ export interface ResolvedScreen {
   meta: ScreenMeta
   variants: VariantInfo[]
   variant: VariantInfo
-  /** Defaults with the active variant applied. */
   tokens: MotionTokens
 }
 
-/** Variant 01 is always the defaults, then the screen's variants in order. */
 export function listVariants(meta: ScreenMeta): VariantInfo[] {
   return [
     { id: 'default', name: 'Default', index: 0 },
@@ -60,10 +58,6 @@ export function resolveScreen(
   return { key, routeId: match.routeId, meta, variants, variant, tokens }
 }
 
-/**
- * The screen the calling component belongs to: its own route if that route
- * declares `staticData.screen`, otherwise the nearest parent that does.
- */
 function useNearestScreen(): ResolvedScreen | null {
   const { project } = useMiniApp('useMotion()')
   const current = useMatch({ strict: false })
@@ -79,15 +73,6 @@ function useNearestScreen(): ResolvedScreen | null {
   }, [matches, current.id, project, v])
 }
 
-/**
- * A Motion `transition` for one of this screen's motion tokens, with the
- * active variant and slow motion applied.
- *
- * ```tsx
- * const enter = useMotion('enter')
- * <motion.div animate={{ y: 0 }} transition={enter} />
- * ```
- */
 export function useMotion(key: string): Transition {
   const screen = useNearestScreen()
   const { timeScale } = useMiniApp('useMotion()')
@@ -100,7 +85,6 @@ export function useMotion(key: string): Transition {
   return useMemo(() => toTransition(token ?? fallback, timeScale), [token, timeScale])
 }
 
-/** The active variant of this screen, and a setter that updates the URL. */
 export function useVariant(): VariantInfo & {
   variants: VariantInfo[]
   setVariant: (id: string) => void

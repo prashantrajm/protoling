@@ -8,7 +8,6 @@ import {
   springPosition,
 } from './physics'
 
-/** Sample Motion's own spring generator (time in ms) at the given seconds. */
 function motionCurve(options: Record<string, number>, times: number[]): number[] {
   const generator = motionSpring({ keyframes: [0, 1], ...options })
   return times.map((t) => generator.next(t * 1000).value as number)

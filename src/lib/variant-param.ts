@@ -1,8 +1,4 @@
-/**
- * Variant choices live in the URL so a link reproduces exactly what you saw:
- * `?v=today:soft-spring,today/detail:quick-fade`. Keys are screen keys (the
- * route path inside the project); screens not listed use their default.
- */
+// `?v=today:soft-spring,today/detail:quick-fade`
 export type VariantChoices = Record<string, string>
 
 export function parseVariants(value: unknown): VariantChoices {
@@ -28,7 +24,6 @@ export function withVariant(value: unknown, key: string, id: string): string | u
   return serializeVariants({ ...parseVariants(value), [key]: id })
 }
 
-/** "/orbit/today/detail" in project "orbit" → "today/detail". The project root is "index". */
 export function screenKey(fullPath: string, project: string): string {
   const inside = fullPath
     .replace(new RegExp(`^/${project}(?=/|$)`), '')

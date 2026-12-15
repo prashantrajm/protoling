@@ -17,8 +17,6 @@ export const Route = createRootRoute({
     v: typeof search.v === 'string' && search.v ? search.v : undefined,
   }),
   search: { middlewares: [retainSearchParams(['v'])] },
-  // A share build has nothing but the prototypes: the root and any URL
-  // outside them go to the start screen.
   beforeLoad: ({ location }) => {
     if (config.mode !== 'share') return
     if (!config.projects.includes(location.pathname.split('/')[1])) {

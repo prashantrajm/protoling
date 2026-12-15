@@ -8,7 +8,7 @@ Protoling is an open-source starter for prototyping how a mobile app _works and 
 
 > **Status:** early development. Expect breaking changes.
 
-![Protoling's play view: the Orbit example app running on an iPhone 17 Pro frame, with the inspector showing the Detail screen's push transition and its spring physics](docs/screenshots/play.png)
+![Protoling's play view: the Orbit example app running on an iPhone 17 Pro frame](docs/screenshots/play.png)
 
 ---
 
@@ -28,18 +28,14 @@ Requires [Bun](https://bun.sh) 1.2 or later.
 git clone <repository-url> my-prototypes
 cd my-prototypes
 bun install
-bun run dev
+bun run app
 ```
 
-Open [http://localhost:3000](http://localhost:3000). The bundled **Orbit** project is a complete example: onboarding, a tab bar app, a pushed detail screen and a draggable sheet. Keep it as a reference or delete `projects/orbit` once you've added your own.
+This opens Protoling in its own desktop window. (`bun run dev` still runs it in a browser at [localhost:3000](http://localhost:3000).) The bundled **Orbit** project is a complete example: onboarding, a tab bar app, a pushed detail screen and a draggable sheet. Keep it as a reference or delete `projects/orbit` once you've added your own.
 
 ### On your phone
 
-```bash
-bun run dev:phone
-```
-
-This makes the dev server reachable on your local network. Click **Open on phone** and scan the QR code. The app fills the screen with no controls:
+In the desktop app, choose **File → Allow Phones on This Wi-Fi**. In a browser, run `bun run dev:phone` instead. Either one lets anyone on your local network open your prototypes while it's on. Click **Open on phone** and scan the QR code. The app fills the screen with no controls:
 
 - **Three-finger tap** shows a menu for switching variants and exiting. Tap again to hide it.
 - With a keyboard, **⌘ .** (or **Ctrl .**) toggles the menu; **Esc** closes it, then exits.
@@ -99,8 +95,8 @@ function Home() {
 }
 ```
 
-- `staticData.screen` makes a route a **screen**: it gets a name, **motion tokens** and **variants**, and shows up on boards and in the inspector.
-- `useMotion(key)` returns a ready-made Motion `transition` with the active variant and slow motion applied. Every token is graphed in the inspector and exported to SwiftUI and Compose.
+- `staticData.screen` makes a route a **screen**: it gets a name, **motion tokens** and **variants**, and shows up on boards and in the sidebar.
+- `useMotion(key)` returns a ready-made Motion `transition` with the active variant and slow motion applied. Every token can be copied as SwiftUI and Compose code.
 - Variants are chosen in the URL (`?v=home:soft-spring`), so a link reproduces exactly what you saw. `useVariant()` lets a variant change structure as well as timing.
 
 ### Native-style navigation, from plain routes
@@ -142,9 +138,9 @@ A screen on a board is a 402 px box inside a desktop window, so `100vh` and view
 
 ## A look around
 
-**Boards** put app states side by side. Here, three variants of the same screen run next to each other, and the inspector shows the selected variant's springs:
+**Boards** put app states side by side. Here, three variants of the same screen run next to each other:
 
-![A board comparing three variants of the Today screen, with the Soft spring variant selected and its motion curves in the inspector](docs/screenshots/board.png)
+![A board comparing three variants of the Today screen, with the Soft spring variant selected](docs/screenshots/board.png)
 
 Every project also gets an **All screens** board, with arrows taken from its routes. Light, dark and system themes:
 
@@ -160,7 +156,7 @@ To get it, use **Share** in the play view (next to replay and slow motion), whic
 
 Preview links open in **preview mode**: the hidden menu offers **Restart**, and nothing in the preview points to Protoling's tooling. Only on your own dev server (`bun run dev`) does the menu also offer **Exit preview**, back to the project. On a deployed full build, the tooling is still there at `/p/...` for your team; it just isn't linked from the preview.
 
-To send it to a client or teammate, deploy a **share build**. It contains only the prototypes, with none of Protoling's tooling: no sidebar, boards, inspector or handoff code, and no other projects.
+To send it to a client or teammate, deploy a **share build**. It contains only the prototypes, with none of Protoling's tooling: no sidebar, boards, chat or handoff code, and no other projects.
 
 1. Choose what to share in `protoling.config.ts`:
 
@@ -197,7 +193,8 @@ A deployed share build is public to anyone with the link. For confidential work,
 | --- | --- |
 | **Play** | The whole app on a phone frame. Tap through it like the real thing. The URL follows the app, so any state is a shareable link. |
 | **Boards** | App states side by side, each one live. Every project gets **All screens** automatically; arrows show which screen presents which, taken from the routes. Curated boards (`boards/*.ts`) put, say, three variants of one screen next to each other. |
-| **Inspector** | The screen on top: its variants, each motion token's curve and physics, how it's presented, and handoff code for Motion, SwiftUI and Compose. |
+| **Designs** | Try ideas as plain HTML on a canvas. See [Designs](#designs). |
+| **Chat** | Ask Claude Code or Codex to change what you're looking at (desktop app). See [Chat](#chat). |
 | **Phone** | The app full screen on a real device. |
 
 ### Shortcuts
@@ -208,11 +205,47 @@ A deployed share build is public to anyone with the link. For confidential work,
 | R | Replay |
 | S | Slow motion (4× slower) |
 | 1–9 | Switch variant of the screen on top |
-| I | Toggle the inspector |
+| ⌘J | Show or hide chat (desktop app) |
 | Shift 1 | Fit a board to the window |
+| ⌘\ | Show or hide the sidebar (desktop app) |
+| ⌘R | Replay, even while the prototype has focus (desktop app) |
+| ⌘+ / ⌘− / ⌘0 / ⌘9 | Zoom a board in, out, to actual size, to fit (desktop app) |
+| ⌘[ / ⌘] | Back and forward (desktop app) |
 | Esc | Leave play mode, or deselect on a board |
 
 Slow motion applies to timings that come from `useMotion()` and presentation transitions. Transitions written as literals inside a screen run at normal speed.
+
+## Installing it as a Mac app
+
+```sh
+bun run dmg
+```
+
+This builds `release/Protoling-<version>-<chip>.dmg` on your own Mac, from what git tracks. Open it and drag Protoling to Applications. To update, build again and replace the app.
+
+The installed app keeps its files in `~/Protoling`. Your work is in `~/Protoling/projects`, and updates never touch that folder or `protoling.config.ts`; everything else there is replaced. It's separate from `bun run app`, with its own projects and chats, so you can use both.
+
+The app is signed for your Mac only. To give it to someone else without a warning from macOS, it needs an Apple Developer ID and notarization.
+
+`bun run check:desktop release/Protoling.app` runs the desktop checks on the built app.
+
+## Designs
+
+Every project has a **Designs** canvas for trying ideas before building them. A design is one HTML file in `projects/<name>/designs/`, so you, an agent or any editor can make one, and it appears on the canvas as soon as it's saved. Drag and resize designs in the desktop app; their places are kept in `layout.json` in the same folder.
+
+Ask in chat for "three directions for the home screen", select the one you like, and ask to build it as a screen.
+
+Designs run in a sandbox and aren't part of share builds.
+
+## Chat
+
+The desktop app has a chat panel that runs the [Claude Code](https://claude.com/claude-code) or [Codex](https://developers.openai.com/codex/cli) already installed on your computer, signed in with your own account. Protoling finds them by itself. It never asks for, reads or stores a key or password, and usage counts towards your own plan.
+
+Each message includes which project, screen and variant you're looking at, so "make this calmer" works. Each project has one conversation, saved on your computer.
+
+Agents started from chat can read files and change anything in `projects/`, and are refused elsewhere. Claude Code can also run `bun run snap`, `typecheck` and `lint`; Codex runs commands in its own sandbox, where `snap` doesn't work. Both get tools for placing, deleting (to the Trash) and looking at designs, and for looking at running screens. The tools listen on your computer only and need a password that changes every time the app starts. Your own Claude Code and Codex settings still apply and can allow more.
+
+Chat runs in its own view, separate from your prototypes, so a prototype can't start an agent or read your conversations. A project is still code that runs on your computer, and agents read its files, so only open projects you trust.
 
 ## Working with coding agents
 
@@ -228,7 +261,7 @@ bun run snap my-app/home --device iphone-se
 
 ## Handoff
 
-The inspector computes native values from the same physics Motion runs; unit tests check them against Motion's own spring generator.
+Right-click a frame on a board, or open **Share** in the play view, and choose **Copy handoff** to get a screen's motion as SwiftUI, Compose or Motion code. Values are computed from the same physics Motion runs; unit tests check them against Motion's own spring generator.
 
 For a spring with `visualDuration` _d_ and `bounce` _b_ (mass 1):
 
@@ -243,6 +276,9 @@ Tweens export as cubic Béziers. Motion's `circ`, `backInOut` and `anticipate` e
 
 | Command | Description |
 | --- | --- |
+| `bun run app` | Open the desktop app |
+| `bun run dmg` | Build the Mac app and its DMG, locally |
+| `bun run check:desktop` | Start the desktop app and test it end to end |
 | `bun run dev` | Start Protoling at localhost:3000 |
 | `bun run dev:phone` | Same, reachable from other devices on your network |
 | `bun run snap <urls>` | Render app states to PNGs |
@@ -261,10 +297,12 @@ Tweens export as cubic Béziers. Motion's `circ`, `backInOut` and `anticipate` e
 
 ```
 projects/              your prototypes (Orbit is the example)
+desktop/               the Electron app: window, menu and local server
 src/
   runtime/             the API prototypes import from @/runtime
   components/app/      the host around every mini app: device, safe areas, phone menu
-  components/          play, boards, inspector, shell, ui (shadcn)
+  chat/                the desktop chat view, kept apart from prototypes
+  components/          boards, project, shell, ui (shadcn)
   lib/                 devices, motion maths, handoff, boards, workspace
   routes/host/         Protoling's own pages
 scripts/snap.ts        render app states to PNGs

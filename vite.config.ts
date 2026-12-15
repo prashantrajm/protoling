@@ -9,8 +9,6 @@ import { type BuildMode, resolveShare } from './vite/config.ts'
 import { discoverProjects } from './vite/projects.ts'
 import { protoling } from './vite/protoling-plugin.ts'
 
-// `bun run build:share` sets PROTOLING_MODE=share: only the chosen projects,
-// and none of Protoling's own pages.
 const mode: BuildMode = process.env.PROTOLING_MODE === 'share' ? 'share' : 'full'
 const discovered = discoverProjects(process.cwd())
 const share = mode === 'share' ? resolveShare(settings, discovered) : null
@@ -37,8 +35,6 @@ export default defineConfig({
       generatedRouteTree: share
         ? './src/routeTree.share.gen.ts'
         : './src/routeTree.gen.ts',
-      // Protoling's own pages live in src/routes/host. Each project's
-      // app/ folder is plain TanStack file routes, mounted at /<project>.
       virtualRouteConfig: rootRoute('__root.tsx', [
         ...(share ? [] : [physical('', 'host')]),
         ...projects.map((p) => physical(`/${p}`, `../../projects/${p}/app`)),

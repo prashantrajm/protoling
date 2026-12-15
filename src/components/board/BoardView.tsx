@@ -8,15 +8,17 @@ import {
 import '@xyflow/react/dist/style.css'
 import { useEffect, useMemo } from 'react'
 import { useHotkeys } from 'react-hotkeys-hook'
-import { Inspector } from '@/components/inspector/Inspector'
+import { PlaybackTools } from '@/components/shell/PlaybackTools'
+import { Toolbar } from '@/components/shell/Toolbar'
 import type { ResolvedBoard } from '@/lib/boards'
+import { screenContext, useChatContext } from '@/lib/chat'
+import { useCommand } from '@/lib/desktop'
 import { getDevice } from '@/lib/devices'
 import { resolvedTheme, useEditor } from '@/lib/editor'
 import { getHostRouter } from '@/lib/router-registry'
-import { deriveArrows, fileForRoute, projectScreens } from '@/lib/screens'
+import { deriveArrows, projectScreens } from '@/lib/screens'
 import { setVariantInUrl } from '@/runtime/screen'
 import { ArrowEdge, type ArrowEdgeType } from './ArrowEdge'
-import { BoardToolbar } from './BoardToolbar'
 import { useBoardUi } from './board-ui'
 import { FrameNode, type FrameNodeType } from './FrameNode'
 
@@ -50,15 +52,13 @@ function Board({
 }) {
   const theme = useEditor((s) => s.theme)
   const ui = useBoardUi()
-  const { fitView } = useReactFlow()
+  const { fitView, zoomIn, zoomOut, zoomTo } = useReactFlow()
   const device = getDevice(deviceId)
 
   useEffect(() => ui.open(`${project}/${board.slug}`), [ui.open, project, board.slug])
 
-  // Frames in a row, in board order. Positions are derived, never stored.
-  // Selection is read by each frame from the store, not passed here: a new
-  // nodes array mid-click replaces node DOM, losing the click and restarting
-  // the live app inside the frame.
+  // Selection isn't passed here: a new nodes array mid-click replaces node DOM,
+  // losing the click and restarting the app inside the frame.
   const nodes = useMemo<FrameNodeType[]>(
     () =>
       board.frames.map((frame, i) => ({
@@ -88,9 +88,15 @@ function Board({
   const snapshot = ui.selected ? (ui.snapshots[ui.selected] ?? null) : null
   const selectedRouter = ui.selected ? ui.routers[ui.selected] : undefined
 
+  useChatContext(project, { ...screenContext(project, snapshot), board: board.name })
+
   useHotkeys('escape', () => ui.select(null))
-  useHotkeys('i', () => ui.toggleInspector())
-  useHotkeys('shift+1', () => void fitView({ duration: 400, padding: 0.12 }))
+  const fit = () => void fitView({ duration: 400, padding: 0.12 })
+  useHotkeys('shift+1', fit)
+  useCommand('zoom-fit', fit)
+  useCommand('zoom-in', () => void zoomIn({ duration: 150 }))
+  useCommand('zoom-out', () => void zoomOut({ duration: 150 }))
+  useCommand('zoom-actual', () => void zoomTo(1, { duration: 200 }))
   useHotkeys(
     '1,2,3,4,5,6,7,8,9',
     (e) => {
@@ -103,6 +109,9 @@ function Board({
 
   return (
     <div className="flex h-full">
+      <Toolbar title={board.name} detail={projectName}>
+        <PlaybackTools />
+      </Toolbar>
       <div className="relative min-w-0 flex-1">
         <ReactFlow<FrameNodeType, ArrowEdgeType>
           nodes={nodes}
@@ -142,36 +151,12 @@ function Board({
             color="var(--canvas-dot)"
           />
         </ReactFlow>
-        <BoardToolbar
-          project={project}
-          projectName={projectName}
-          boardName={board.name}
-        />
         {board.frames.length === 0 && (
           <p className="absolute inset-0 grid place-items-center text-sm text-muted-foreground">
             {board.error || 'No screens yet. Add staticData.screen to a route.'}
           </p>
         )}
       </div>
-      {ui.inspectorOpen && (
-        <Inspector
-          screen={snapshot}
-          file={snapshot ? fileForRoute(snapshot.routeId, project) : null}
-          onVariant={(id) =>
-            snapshot &&
-            selectedRouter &&
-            setVariantInUrl(selectedRouter, snapshot.key, id)
-          }
-          empty={
-            ui.selected ? undefined : (
-              <p>
-                Select a frame to see its screen's variants, motion values and handoff
-                code.
-              </p>
-            )
-          }
-        />
-      )}
     </div>
   )
 }

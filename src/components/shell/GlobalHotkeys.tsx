@@ -1,7 +1,6 @@
 import { useHotkeys } from 'react-hotkeys-hook'
 import { useEditor } from '@/lib/editor'
 
-/** Shortcuts available on every desktop surface. Canvas-only ones live in CanvasEditor. */
 export function GlobalHotkeys() {
   const replayAll = useEditor((s) => s.replayAll)
   const toggleSlowMotion = useEditor((s) => s.toggleSlowMotion)

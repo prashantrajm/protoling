@@ -2,11 +2,6 @@ import { Check, LogOut, RotateCcw, X } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef } from 'react'
 
-/**
- * The hidden menu on a real phone (concept 08): variants of the screen on
- * top, and Exit preview (or Restart in a share build). Shown by a
- * three-finger tap or ⌘/Ctrl + .
- */
 export function PhoneMenu({
   open,
   title,
@@ -24,7 +19,6 @@ export function PhoneMenu({
   variantId: string
   onVariant: (id: string) => void
   onClose: () => void
-  /** "exit" leaves for Protoling's tooling; "restart" goes back to the app's start. */
   action: 'exit' | 'restart'
   onAction: () => void
   hint: string
@@ -113,10 +107,6 @@ export function PhoneMenu({
   )
 }
 
-/**
- * Fires on a quick tap with exactly three fingers that barely move. Longer
- * holds and swipes are left to the prototype.
- */
 export function useThreeFingerTap(onTap: () => void) {
   const callback = useRef(onTap)
   callback.current = onTap

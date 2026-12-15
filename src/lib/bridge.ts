@@ -1,9 +1,5 @@
 import type { MotionToken, MotionTokens } from './schema'
 
-/**
- * postMessage protocol between the desktop play page and the mini app in its
- * iframe. Same origin only.
- */
 export interface ScreenSnapshot {
   key: string
   routeId: string
@@ -19,6 +15,7 @@ export interface ScreenSnapshot {
 export type ToApp =
   | { type: 'pl:settings'; timeScale: number; device: string }
   | { type: 'pl:replay' }
+  | { type: 'pl:navigate'; href: string }
   | { type: 'pl:variant'; key: string; id: string }
 
 export type FromApp =

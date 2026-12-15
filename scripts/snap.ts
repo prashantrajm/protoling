@@ -1,15 +1,3 @@
-/**
- * Renders app states to PNGs, so you (or a coding agent) can see a screen
- * without opening a browser.
- *
- *   bun run snap orbit/today
- *   bun run snap "orbit/today/detail?task=sprint" orbit/me --device iphone-se
- *   bun run snap orbit/today --frames 6     # a strip of frames, every 100ms
- *
- * Starts Protoling's dev server, opens each URL in the play view and
- * captures the phone, status bar included. Uses your installed Google Chrome
- * through playwright-core; no browser download.
- */
 import { mkdir } from 'node:fs/promises'
 import path from 'node:path'
 import { chromium } from 'playwright-core'
@@ -60,14 +48,13 @@ try {
     const [project, ...rest] = inside.split('/')
     const play = `${base}/p/${project}/play/${rest.join('/')}${query ? `?${query}` : ''}`
     const phone = page.locator('iframe')
-    // The device is page state, so it's chosen again after every load.
     const open = async () => {
       await page.goto(play, { waitUntil: 'networkidle' })
       await phone.waitFor()
       if (device) {
-        await page.getByRole('combobox', { name: 'Device' }).click()
+        await page.getByRole('button', { name: 'Device' }).click()
         await page
-          .getByRole('option')
+          .getByRole('menuitem')
           .filter({ hasText: new RegExp(`^${device.replace(/-/g, ' ')}$`, 'i') })
           .first()
           .click()
@@ -78,7 +65,6 @@ try {
       inside.replace(/\//g, '_') + (query ? `_${query.replace(/[^a-z0-9]+/gi, '-')}` : '')
 
     if (frames > 1) {
-      // Replay (R) so the strip starts at the entrance animation.
       await page.locator('body').click({ position: { x: 5, y: 600 } })
       await page.keyboard.press('r')
       for (let i = 0; i < frames; i++) {
@@ -88,7 +74,7 @@ try {
         await page.waitForTimeout(100)
       }
     } else {
-      await page.waitForTimeout(1200) // let entrance animations settle
+      await page.waitForTimeout(1200)
       const file = path.join(outDir, `${name}.png`)
       await phone.screenshot({ path: file })
       console.log(file)

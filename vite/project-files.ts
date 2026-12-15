@@ -1,7 +1,6 @@
 import { readdir, stat } from 'node:fs/promises'
 import path from 'node:path'
 
-/** Newest modification time of anything inside each project folder. */
 export async function projectTimestamps(
   root: string,
   projects: string[],

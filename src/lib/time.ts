@@ -9,7 +9,6 @@ const units: [Intl.RelativeTimeFormatUnit, number][] = [
 
 const format = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
 
-/** "just now", "2 hours ago", "yesterday". */
 export function timeAgo(iso: string | undefined, now = Date.now()): string | null {
   if (!iso) return null
   const seconds = Math.round((new Date(iso).getTime() - now) / 1000)

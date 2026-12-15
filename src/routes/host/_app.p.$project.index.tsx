@@ -1,11 +1,13 @@
 import { createFileRoute, Link, notFound } from '@tanstack/react-router'
-import { ChevronRight, Play, Smartphone } from 'lucide-react'
+import { Play } from 'lucide-react'
 import { useState } from 'react'
+import { DesignsCard } from '@/components/designs/DesignsCard'
 import { PreviewCard } from '@/components/project/PreviewCard'
-import { ProjectsLayout } from '@/components/shell/ProjectsLayout'
+import { Toolbar } from '@/components/shell/Toolbar'
 import { Button } from '@/components/ui/button'
 import { projectBoards } from '@/lib/boards'
-import { useEditor } from '@/lib/editor'
+import { useChatContext } from '@/lib/chat'
+import { useDesigns } from '@/lib/designs'
 import { findProject, useProjectEntry, useWorkspace } from '@/lib/workspace/store'
 
 export const Route = createFileRoute('/_app/p/$project/')({
@@ -18,8 +20,8 @@ export const Route = createFileRoute('/_app/p/$project/')({
 function ProjectPage() {
   const { project: slug } = Route.useParams()
   const entry = useProjectEntry(slug)
-  const openPhone = useEditor((s) => s.setPhoneDialogOpen)
-  // Only one card plays at a time.
+  useChatContext(slug)
+  const designs = useDesigns(slug) ?? []
   const [active, setActive] = useState<string | null>(null)
   const activate = (id: string) => (on: boolean) =>
     setActive((current) => (on ? id : current === id ? null : current))
@@ -30,52 +32,26 @@ function ProjectPage() {
   const boards = entry.hasApp ? projectBoards(entry) : []
 
   return (
-    <ProjectsLayout>
-      {/* One row: where you are and what you can do. The previews say the rest. */}
-      <header className="flex items-center justify-between gap-6">
-        <nav
-          className="flex items-center gap-2 text-[15px] text-muted-foreground"
-          aria-label="Breadcrumb"
-        >
-          <Link to="/" className="hover:text-foreground">
-            Projects
-          </Link>
-          <ChevronRight className="size-4" />
-          <h1 className="font-normal text-foreground">{name}</h1>
-        </nav>
+    <div className="h-full overflow-y-auto p-6">
+      <Toolbar title={name}>
         {entry.hasApp && (
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={() => openPhone(true)}>
-              <Smartphone />
-              Open on phone
-            </Button>
-            <Button asChild>
-              <Link to="/p/$project/play/$" params={{ project: slug, _splat: '' }}>
-                <Play />
-                Play
-              </Link>
-            </Button>
-          </div>
+          <Button size="sm" asChild>
+            <Link to="/p/$project/play/$" params={{ project: slug, _splat: '' }}>
+              <Play />
+              Play
+            </Link>
+          </Button>
         )}
-      </header>
+      </Toolbar>
 
       {entry.error && (
-        <pre className="mt-4 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
+        <pre className="mb-4 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
           project.json: {entry.error}
         </pre>
       )}
 
-      {!entry.hasApp ? (
-        <div className="mt-8 max-w-xl rounded-xl border p-6 text-sm">
-          <p className="font-medium">This project has no app yet.</p>
-          <p className="mt-1 text-muted-foreground">
-            Create <code>projects/{slug}/app/route.tsx</code>. Everything in{' '}
-            <code>app/</code> is a TanStack Router file route, mounted at{' '}
-            <code>/{slug}</code>.
-          </p>
-        </div>
-      ) : (
-        <ul className="mt-8 grid grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-7">
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-5">
+        {entry.hasApp && (
           <li>
             <PreviewCard
               link={{ to: '/p/$project/play/$', params: { project: slug, _splat: '' } }}
@@ -87,24 +63,48 @@ function ProjectPage() {
               onActivate={activate('play')}
             />
           </li>
-          {boards.map((board) => (
-            <li key={board.slug}>
-              <PreviewCard
-                link={{
-                  to: '/p/$project/boards/$board',
-                  params: { project: slug, board: board.slug },
-                }}
-                urls={board.frames.slice(0, 3).map((f) => f.url)}
-                device={device}
-                title={board.name}
-                subtitle={board.error ?? `${board.frames.length} screens`}
-                active={active === board.slug}
-                onActivate={activate(board.slug)}
-              />
-            </li>
-          ))}
-        </ul>
+        )}
+        {designs.length > 0 && (
+          <li>
+            <DesignsCard project={slug} designs={designs} />
+          </li>
+        )}
+        {boards.map((board) => (
+          <li key={board.slug}>
+            <PreviewCard
+              link={{
+                to: '/p/$project/boards/$board',
+                params: { project: slug, board: board.slug },
+              }}
+              urls={board.frames.slice(0, 3).map((f) => f.url)}
+              device={device}
+              title={board.name}
+              subtitle={board.error ?? `${board.frames.length} screens`}
+              active={active === board.slug}
+              onActivate={activate(board.slug)}
+            />
+          </li>
+        ))}
+      </ul>
+
+      {!entry.hasApp && (
+        <div className="mt-5 max-w-xl rounded-lg border p-5">
+          <p className="font-medium">This project has no app yet.</p>
+          <p className="mt-1 text-muted-foreground">
+            Start with{' '}
+            <Link
+              to="/p/$project/designs"
+              params={{ project: slug }}
+              className="underline"
+            >
+              designs
+            </Link>
+            , or create <code>projects/{slug}/app/route.tsx</code>. Everything in{' '}
+            <code>app/</code> is a TanStack Router file route, mounted at{' '}
+            <code>/{slug}</code>.
+          </p>
+        </div>
       )}
-    </ProjectsLayout>
+    </div>
   )
 }

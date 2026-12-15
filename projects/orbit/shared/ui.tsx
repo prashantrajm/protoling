@@ -1,10 +1,6 @@
 import { CalendarCheck, Inbox, Search, User } from 'lucide-react'
 import { motion, type Transition } from 'motion/react'
 
-/**
- * Orbit's own design system. Prototype colours are independent of
- * Protoling's UI, so this violet is Orbit's, not the platform accent.
- */
 export const orbit = {
   accent: '#7b61ff',
   accentSoft: '#efeaff',

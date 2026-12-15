@@ -3,21 +3,13 @@ import { networkInterfaces } from 'node:os'
 import path from 'node:path'
 import type { Plugin, ViteDevServer } from 'vite'
 import { type BuildMode, narrowProjectGlobs } from './config.ts'
+import { isSlug, listDesigns, readDesignFile } from './designs.ts'
 import { projectTimestamps } from './project-files.ts'
 import { discoverProjects } from './projects.ts'
 
 const configModule = 'virtual:protoling/config'
 
-/**
- * - `virtual:protoling/config` tells the app the build mode, its projects and
- *   where `/` goes.
- * - In share builds, narrows `/projects/*` globs to the shared projects.
- * - In dev: a read-only endpoint (edit times and LAN URLs for "Open on
- *   phone"), and a restart when a project is added or removed, because
- *   projects are mounted into the route tree when the server starts.
- *
- * Protoling never writes your files: prototypes are code you write.
- */
+// Only reads: anyone who can open a prototype can reach this server.
 export function protoling({
   mode,
   projects,
@@ -69,6 +61,31 @@ export function protoling({
       server.watcher.on('add', maybeRestart)
       server.watcher.on('unlink', maybeRestart)
       server.watcher.on('unlinkDir', maybeRestart)
+
+      server.watcher.on('all', (_, file) => {
+        const [project, folder] = path
+          .relative(path.join(root, 'projects'), file)
+          .split(path.sep)
+        if (folder === 'designs') server.ws.send('protoling:designs', project)
+      })
+      server.middlewares.use('/__protoling/designs/', (req, res) => {
+        const [project, ...rest] = decodeURI(
+          new URL(req.url ?? '/', 'http://localhost').pathname.slice(1),
+        ).split('/')
+        if (rest.length === 0) {
+          if (!isSlug(project)) return send(res, 404, { error: 'No such project' })
+          return send(res, 200, listDesigns(root, project))
+        }
+        const file = readDesignFile(root, project, rest.join('/'))
+        if (!file) return send(res, 404, { error: 'No such file' })
+        res.setHeader('Content-Type', file.type)
+        res.setHeader('Cache-Control', 'no-store')
+        res.setHeader('Content-Security-Policy', 'sandbox allow-scripts')
+        // The sandbox gives designs an opaque origin, so their fonts need this.
+        if (file.type.startsWith('font/'))
+          res.setHeader('Access-Control-Allow-Origin', '*')
+        res.end(file.body)
+      })
 
       server.middlewares.use(async (req, res, next) => {
         if (req.url?.split('?')[0] !== '/__protoling/meta') return next()

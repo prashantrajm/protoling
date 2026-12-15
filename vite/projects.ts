@@ -1,11 +1,6 @@
 import { existsSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 
-/**
- * Projects that have an app/ folder. Each one is mounted as a mini app at
- * /<project>, so its name must not collide with Protoling's own routes or
- * with paths the dev server serves.
- */
 export const reservedNames = new Set([
   'p',
   'assets',

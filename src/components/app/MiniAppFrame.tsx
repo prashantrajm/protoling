@@ -10,14 +10,8 @@ import { getHostRouter } from '@/lib/router-registry'
 import { cn } from '@/lib/utils'
 import { FrameContext } from './frame-context'
 
-/**
- * The real mini app, at a URL, inside a device-sized box. Each frame has its
- * own router with in-memory history, so many app states can run side by side
- * and navigating inside one changes nothing else.
- *
- * The box is a size container and `transform` makes it the containing block
- * for position: fixed, so screens behave as if the frame were the viewport.
- */
+// `transform` makes this the containing block for position: fixed, so screens
+// behave as if the frame were the viewport.
 export function MiniAppFrame({
   url,
   device,
@@ -33,7 +27,6 @@ export function MiniAppFrame({
   playing?: boolean
   timeScale?: number
   replayKey?: number
-  /** Called with this frame's router, e.g. so an inspector can follow it. */
   onRouter?: (router: AnyRouter | null) => void
   className?: string
   style?: CSSProperties
@@ -45,7 +38,6 @@ export function MiniAppFrame({
     }),
   )
 
-  // A new URL for the same frame (e.g. a variant chosen from outside).
   useEffect(() => {
     if (router.state.location.href !== url) router.history.replace(url)
   }, [router, url])
@@ -67,6 +59,8 @@ export function MiniAppFrame({
         width: device.width,
         height: device.height,
         borderRadius: device.radius,
+        // Rounded overflow alone lets blurred layers bleed past the corners.
+        clipPath: `inset(0 round ${device.radius}px)`,
         containerType: 'size',
         ...style,
       }}

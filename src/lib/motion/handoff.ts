@@ -2,27 +2,19 @@ import type { MotionToken, MotionTokens } from '../schema'
 import { easeToBezier, springPhysics } from './physics'
 import { describeToken, round } from './tokens'
 
-/**
- * Turns motion tokens into code for each platform. Values are computed from
- * the same physics the prototype runs (see physics.ts), not re-typed by hand.
- */
-
 export type HandoffTarget = 'motion' | 'swiftui' | 'compose'
 
 export const handoffTargets: {
   id: HandoffTarget
   label: string
-  lang: 'tsx' | 'swift' | 'kotlin'
 }[] = [
-  { id: 'motion', label: 'Motion', lang: 'tsx' },
-  { id: 'swiftui', label: 'SwiftUI', lang: 'swift' },
-  { id: 'compose', label: 'Compose', lang: 'kotlin' },
+  { id: 'motion', label: 'Motion' },
+  { id: 'swiftui', label: 'SwiftUI' },
+  { id: 'compose', label: 'Compose' },
 ]
 
 export interface HandoffOptions {
-  /** Used for the generated type or object name, e.g. "Home" → `HomeMotion`. */
   name: string
-  /** Variant name for the header comment. */
   variant?: string
 }
 
@@ -132,31 +124,6 @@ function composeCode(
     ...lines,
     '}',
   ].join('\n')
-}
-
-/** Human-readable values for the inspector's table. */
-export function tokenValues(token: MotionToken): { label: string; value: string }[] {
-  if (token.type === 'spring') {
-    const p = springPhysics(token)
-    return [
-      { label: 'Visual duration', value: `${num(token.visualDuration)}s` },
-      { label: 'Bounce', value: num(token.bounce) },
-      { label: 'Stiffness', value: num(p.stiffness, 2) },
-      { label: 'Damping', value: num(p.damping, 2) },
-      { label: 'Damping ratio', value: num(p.dampingRatio) },
-      { label: 'Mass', value: '1' },
-      { label: 'Settles in', value: `${num(p.settleTime, 2)}s` },
-    ]
-  }
-  const { bezier, exact } = easeToBezier(token.ease)
-  return [
-    { label: 'Duration', value: `${num(token.duration)}s` },
-    { label: 'Easing', value: Array.isArray(token.ease) ? 'Custom' : token.ease },
-    {
-      label: exact ? 'Cubic Bézier' : 'Cubic Bézier (approx.)',
-      value: bezier.map((n) => num(n)).join(', '),
-    },
-  ]
 }
 
 function num(value: number, digits = 3): string {

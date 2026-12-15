@@ -77,7 +77,6 @@ export function springPhysics({
   }
 }
 
-/** Position of a unit spring (0 → 1, mass 1, at rest) at time t in seconds. */
 export function springPosition(stiffness: number, damping: number, t: number): number {
   const w0 = Math.sqrt(stiffness)
   const zeta = damping / (2 * w0)

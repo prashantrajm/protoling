@@ -18,7 +18,6 @@ const presentationLabel: Record<string, string> = {
   fullScreen: 'Full screen',
 }
 
-/** Parent → child screen, derived from the route tree. */
 export const ArrowEdge = memo(function ArrowEdge(props: EdgeProps<ArrowEdgeType>) {
   const arrow = props.data?.arrow
   const [path, labelX, labelY] = getBezierPath(props)
