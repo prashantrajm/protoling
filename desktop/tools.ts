@@ -1,10 +1,3 @@
-/**
- * Tools for the agents started from chat, over MCP. They write designs as
- * ordinary files; these cover what files can't: placing, deleting and seeing.
- *
- * Listens on this computer only, and only answers agents that were given the
- * token. Prototypes and websites don't have it.
- */
 import { randomBytes, timingSafeEqual } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { createServer } from 'node:http'
@@ -24,14 +17,12 @@ export interface ToolServer {
 
 export interface ToolHost {
   root: string
-  /** Where prototypes and designs are served. Changes when the server restarts. */
   origin: () => string
   screenshot: (
     url: string,
     size: { width: number; height: number },
     wait: number,
   ) => Promise<Screenshot>
-  /** Deletes a file so that it can be put back. */
   trash: (file: string) => Promise<void>
 }
 
@@ -45,7 +36,6 @@ export async function startTools(host: ToolHost): Promise<ToolServer> {
       timingSafeEqual(given, expected) &&
       !req.headers.origin // Browsers send one; agents don't.
     if (!allowed) return void res.writeHead(401).end()
-    // Each request stands alone, so there are no sessions to keep.
     if (req.method !== 'POST') return void res.writeHead(405).end()
     const mcp = createTools(host)
     const transport = new StreamableHTTPServerTransport({

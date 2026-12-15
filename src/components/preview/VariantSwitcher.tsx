@@ -13,7 +13,6 @@ export function padIndex(index: number): string {
   return String(index + 1).padStart(2, '0')
 }
 
-/** "01 / 03 ⌄" — matches the variant switcher in the canvas concepts. */
 export function VariantSwitcher({
   options,
   value,

@@ -2,7 +2,6 @@ import { getHostRouter } from './router-registry'
 import { projectScreens, screenForUrl } from './screens'
 import type { ProjectEntry } from './workspace/store'
 
-/** Slug of the board every project gets automatically: one frame per screen. */
 export const screensBoard = 'screens'
 
 export interface ResolvedFrame {

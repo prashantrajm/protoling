@@ -1,13 +1,7 @@
-/**
- * Turns what each agent prints into the few things a chat shows. Formats were
- * recorded from Claude Code 2.1 (`--output-format stream-json`) and Codex 0.177
- * (`exec --json`). Anything unknown is ignored, so new event types are harmless.
- */
+// Formats recorded from Claude Code 2.1 and Codex 0.177.
 export type AgentEvent =
   | { type: 'session'; id: string }
-  /** Starts a new paragraph of the answer. */
   | { type: 'text'; text: string }
-  /** Continues the current one. */
   | { type: 'delta'; text: string }
   | { type: 'tool'; id: string; label: string; detail?: string }
   | { type: 'tool-end'; id: string; failed: boolean }
@@ -17,7 +11,6 @@ export type AgentEvent =
 type Json = any
 
 export function parseClaude(e: Json): AgentEvent[] {
-  // A subagent's own steps; the tool that started it is already shown.
   if (e?.parent_tool_use_id) return []
   switch (e?.type) {
     case 'system':
@@ -32,7 +25,6 @@ export function parseClaude(e: Json): AgentEvent[] {
     }
     case 'assistant':
       return blocks(e).flatMap((b) =>
-        // It looking up its own tools says nothing about your work.
         b.type === 'tool_use' && b.name !== 'ToolSearch'
           ? [{ type: 'tool' as const, id: String(b.id), ...claudeTool(b.name, b.input) }]
           : [],
@@ -100,7 +92,6 @@ export function parseCodex(e: Json): AgentEvent[] {
       if (!tool) return [] // Includes "error" items, which are warnings.
       const failed =
         item.status === 'failed' || item.status === 'declined' || item.exit_code > 0
-      // Some items are only reported once they're finished.
       return [
         { type: 'tool', id: String(item.id), ...tool },
         { type: 'tool-end', id: String(item.id), failed },
@@ -110,7 +101,6 @@ export function parseCodex(e: Json): AgentEvent[] {
   return []
 }
 
-/** Protoling's own tools; see tools.ts. */
 function ownTool(name: string, input: Json): { label: string; detail?: string } | null {
   switch (name) {
     case 'list_designs':
@@ -148,7 +138,6 @@ function codexTool(item: Json): { label: string; detail?: string } | null {
   }
 }
 
-/** "/anything/projects/orbit/app/index.tsx" → "orbit/app/index.tsx"; others keep their last two parts. */
 function file(path: unknown): string {
   const full = String(path ?? '')
   const inside = full.match(/\/projects\/(.*)$/)

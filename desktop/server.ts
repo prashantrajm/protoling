@@ -1,9 +1,3 @@
-/**
- * The local server behind the desktop window. It compiles prototypes as you
- * edit them. Runs in its own process so a slow compile can't freeze the window.
- *
- * Started by main.ts as: server.ts <root> <port> <local | network>
- */
 import type { AddressInfo } from 'node:net'
 import { createServer } from 'vite'
 

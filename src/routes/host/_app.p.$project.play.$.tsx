@@ -21,17 +21,11 @@ import { appPath, copyPreviewLink, openPreview } from '@/lib/preview-link'
 import { cn } from '@/lib/utils'
 import { findProject, useProjectEntry, useWorkspace } from '@/lib/workspace/store'
 
-/**
- * Play: the whole app running on a phone frame. The app is an iframe at the
- * exact device size, so its viewport, history and fixed positioning behave
- * as on a phone. The page URL follows the app, so any state is a link.
- */
 export const Route = createFileRoute('/_app/p/$project/play/$')({
   beforeLoad: ({ params }) => {
     const entry = findProject(useWorkspace.getState().projects, params.project)
     if (!entry?.hasApp) throw notFound()
   },
-  // A different project is a different app: start over.
   component: () => <PlayPage key={Route.useParams().project} />,
 })
 
@@ -95,7 +89,6 @@ function PlayPage() {
       if (message.type === 'pl:ready') setReady(true)
       if (message.type === 'pl:state') {
         setScreen(message.screen)
-        // Mirror the app's location in the page URL, so it can be shared.
         const url = new URL(message.href, window.location.origin)
         const inside = url.pathname.replace(new RegExp(`^/${project}/?`), '')
         reported.current = inside
@@ -145,7 +138,6 @@ function PlayPage() {
     [screen, chooseVariant],
   )
 
-  // Fit the phone, never past 1:1. Leave room for the label row.
   useEffect(() => {
     const el = stage.current
     if (!el) return
@@ -191,7 +183,6 @@ function PlayPage() {
           align="end"
           className={toolButton}
           entries={() => {
-            // Read when it opens: the screen and variant on the phone right now.
             const path = appPath(project, _splat ?? '', window.location.search)
             return [
               {

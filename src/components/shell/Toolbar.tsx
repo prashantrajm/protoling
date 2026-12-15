@@ -5,7 +5,6 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useOverlayPadding } from '@/lib/overlay'
 import { cn } from '@/lib/utils'
 
-/** Where the open page's title and controls go in the window's title bar. */
 export const ToolbarSlot = createContext<HTMLElement | null>(null)
 
 export function Toolbar({

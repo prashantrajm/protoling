@@ -1,4 +1,3 @@
-// The chat view's bridge; see ChatApi in api.ts. Only that view gets it.
 const { contextBridge, ipcRenderer } = require('electron')
 
 const listen = (channel) => (listener) => {

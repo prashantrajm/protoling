@@ -1,14 +1,8 @@
 import { create } from 'zustand'
 
-/**
- * Editor preferences and playback controls, shared by every surface.
- * Theme is persisted; index.html applies it before first paint.
- */
-
 export type Theme = 'light' | 'dark' | 'system'
 
 const themeKey = 'protoling:theme'
-/** How much slower slow motion runs. */
 export const slowMotionFactor = 4
 
 interface EditorState {
@@ -16,7 +10,6 @@ interface EditorState {
   setTheme: (theme: Theme) => void
   slowMotion: boolean
   toggleSlowMotion: () => void
-  /** Bumped to replay every visible screen. */
   replayTick: number
   replayAll: () => void
   sidebarOpen: boolean
@@ -27,7 +20,6 @@ interface EditorState {
   toggleChat: () => void
   chatWidth: number
   setChatWidth: (width: number) => void
-  /** The opening animation is still covering the window. */
   booting: boolean
   setBooting: (booting: boolean) => void
   commandOpen: boolean
@@ -61,9 +53,7 @@ function readLayout(): Layout {
   let saved: Partial<Layout> = {}
   try {
     saved = JSON.parse(localStorage.getItem(layoutKey) ?? '{}') as Partial<Layout>
-  } catch {
-    // Unreadable or unavailable: start from the defaults.
-  }
+  } catch {}
   return {
     sidebarOpen: saved.sidebarOpen !== false,
     sidebarWidth: clamp(
@@ -133,7 +123,6 @@ export function useTimeScale(): number {
   return useEditor((s) => (s.slowMotion ? slowMotionFactor : 1))
 }
 
-/** Follows the OS "reduce motion" setting. */
 export function prefersReducedMotion(): boolean {
   return (
     typeof window !== 'undefined' &&

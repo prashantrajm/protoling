@@ -2,11 +2,6 @@ import type { MotionToken, MotionTokens } from '../schema'
 import { easeToBezier, springPhysics } from './physics'
 import { describeToken, round } from './tokens'
 
-/**
- * Turns motion tokens into code for each platform. Values are computed from
- * the same physics the prototype runs (see physics.ts), not re-typed by hand.
- */
-
 export type HandoffTarget = 'motion' | 'swiftui' | 'compose'
 
 export const handoffTargets: {
@@ -19,9 +14,7 @@ export const handoffTargets: {
 ]
 
 export interface HandoffOptions {
-  /** Used for the generated type or object name, e.g. "Home" → `HomeMotion`. */
   name: string
-  /** Variant name for the header comment. */
   variant?: string
 }
 

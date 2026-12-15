@@ -22,7 +22,6 @@ function ProjectPage() {
   const entry = useProjectEntry(slug)
   useChatContext(slug)
   const designs = useDesigns(slug) ?? []
-  // Only one card plays at a time.
   const [active, setActive] = useState<string | null>(null)
   const activate = (id: string) => (on: boolean) =>
     setActive((current) => (on ? id : current === id ? null : current))

@@ -35,11 +35,9 @@ export interface TweenToken {
 export type MotionToken = SpringToken | TweenToken
 export type MotionTokens = Record<string, MotionToken>
 
-/** projects/<name>/project.json */
 export const projectSchema = z.object({
   name: z.string().min(1),
   description: z.string().optional(),
-  /** Device the app is previewed on unless you pick another. */
   device: z.enum(deviceIds as [string, ...string[]]).default('iphone-17-pro'),
 })
 

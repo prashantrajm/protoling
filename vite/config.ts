@@ -1,15 +1,6 @@
-/**
- * protoling.config.ts — settings read at build time.
- *
- * Today it only configures share builds (`bun run build:share`): a deployment
- * with just the prototypes, for clients and teammates, and none of
- * Protoling's tooling.
- */
 export interface ProtolingConfig {
   share?: {
-    /** Projects to include. Defaults to every project with an app/ folder. */
     projects?: string[]
-    /** Where `/` and unknown URLs go, e.g. "/orbit/welcome". Defaults to the first project. */
     start?: string
   }
 }
@@ -25,7 +16,6 @@ export interface ResolvedShare {
   start: string
 }
 
-/** Checks the share settings against the projects that actually exist. */
 export function resolveShare(
   config: ProtolingConfig,
   discovered: string[],
@@ -52,11 +42,7 @@ export function resolveShare(
   return { projects: wanted, start }
 }
 
-/**
- * Narrows `import.meta.glob('/projects/*…')` patterns to the shared projects,
- * so other projects' files, and even their folder names, stay out of the
- * bundle.
- */
+// Keeps other projects' files, and even their names, out of the bundle.
 export function narrowProjectGlobs(code: string, projects: string[]): string {
   const scope = projects.length === 1 ? projects[0] : `{${projects.join(',')}}`
   return code.replace(/(['"`])\/projects\/\*\//g, `$1/projects/${scope}/`)

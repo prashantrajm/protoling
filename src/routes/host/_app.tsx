@@ -8,7 +8,6 @@ import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useWorkspace } from '@/lib/workspace/store'
 
-/** Desktop surfaces: project pages, canvas and focus preview. */
 export const Route = createFileRoute('/_app')({ component: AppLayout })
 
 function AppLayout() {

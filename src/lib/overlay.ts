@@ -1,10 +1,7 @@
 import { desktop } from './desktop'
 import { useEditor } from './editor'
 
-/**
- * Space on the right that menus and tooltips must stay out of. The chat view
- * is above this page, so anything under it would be hidden.
- */
+// The chat view is drawn above this page and would hide anything under it.
 export function useOverlayPadding(): { right: number } {
   const open = useEditor((s) => s.chatOpen)
   const width = useEditor((s) => s.chatWidth)

@@ -19,7 +19,6 @@ const surface =
 const item =
   'h-8 gap-2.5 rounded-lg px-2 text-[13px] [&_svg]:text-muted-foreground focus:bg-foreground/[0.07] data-open:bg-foreground/[0.07]'
 
-/** A button that opens a menu. Entries are read when it opens. */
 export function MenuButton({
   entries,
   label,
@@ -57,7 +56,6 @@ function LazyEntries({ entries }: { entries: () => MenuEntry[] }) {
 
 function Entries({ entries }: { entries: MenuEntry[] }) {
   const padding = useOverlayPadding()
-  // Keep labels lined up when only some entries have an icon.
   const icons = entries.some((e) => e !== 'separator' && e.icon)
   return entries.map((entry, i) => {
     if (entry === 'separator')
@@ -102,7 +100,6 @@ function Entries({ entries }: { entries: MenuEntry[] }) {
   })
 }
 
-/** Right-click menu: `onContextMenu={contextMenu(() => [...])}`. */
 export function contextMenu(entries: () => MenuEntry[]) {
   return (event: MouseEvent) => {
     event.preventDefault()

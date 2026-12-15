@@ -1,11 +1,7 @@
 import { useState } from 'react'
 import { type Design, designUrl } from '@/lib/designs'
 
-/**
- * One design, at its own size. It's sandboxed, so nothing in it can touch
- * Protoling or the prototypes. When the file changes, the old version stays
- * until the new one has loaded, so it never flashes white.
- */
+// The old version stays until the new one has loaded, so it never flashes white.
 export function DesignFrame({ project, design }: { project: string; design: Design }) {
   const url = designUrl(project, design)
   const [shown, setShown] = useState(url)

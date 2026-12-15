@@ -8,7 +8,6 @@ const base = '/__protoling/designs'
 export const designUrl = (project: string, { name, version }: Design) =>
   `${base}/${project}/${name}.html?v=${version}`
 
-/** A project's designs, updated as their files change. Null until loaded. */
 export function useDesigns(project: string): Design[] | null {
   const [designs, setDesigns] = useState<Design[] | null>(null)
   useEffect(() => {

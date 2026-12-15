@@ -1,9 +1,5 @@
 import type { Device } from '@/lib/devices'
 
-/**
- * Status bar and camera cut-out, drawn from scratch so the repo carries no
- * manufacturer artwork. Sits above the screen and ignores pointer events.
- */
 export function DeviceChrome({
   device,
   tone,

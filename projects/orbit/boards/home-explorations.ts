@@ -1,6 +1,5 @@
 import { defineBoard } from '@/runtime'
 
-/** Three takes on the Today list side by side, then where it leads. */
 export default defineBoard({
   name: 'Home explorations',
   description: 'Three takes on how the Today list arrives.',

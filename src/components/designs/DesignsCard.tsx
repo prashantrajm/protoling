@@ -6,7 +6,6 @@ import { DesignFrame } from './DesignFrame'
 const gap = 40
 const padding = 28
 
-/** The first few designs, on the project page. */
 export function DesignsCard({
   project,
   designs,

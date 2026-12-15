@@ -19,11 +19,6 @@ import { useBoardUi } from './board-ui'
 export type FrameNodeData = { frame: ResolvedFrame; project: string; device: Device }
 export type FrameNodeType = Node<FrameNodeData, 'frame'>
 
-/**
- * One app state on a board: label row, the live app, size caption. The app
- * is interactive (`nodrag nopan`); a selected frame also takes the scroll
- * wheel so scrollable screens scroll.
- */
 export const FrameNode = memo(function FrameNode({ data }: NodeProps<FrameNodeType>) {
   const { frame, project, device } = data
   const selected = useBoardUi((s) => s.selected === frame.id)
@@ -38,7 +33,6 @@ export const FrameNode = memo(function FrameNode({ data }: NodeProps<FrameNodeTy
 
   useEffect(() => setFrameRouter(frame.id, router), [frame.id, router, setFrameRouter])
 
-  // The frame's current screen and variant, which may differ from its start.
   const copyLink = () => {
     const here = current(router, frame.url)
     void copyPreviewLink(here.pathname + here.search)
@@ -150,7 +144,6 @@ export const FrameNode = memo(function FrameNode({ data }: NodeProps<FrameNodeTy
   )
 })
 
-/** The frame's current screen and its variant switcher, following its router. */
 function FrameLabel({
   id,
   fallback,

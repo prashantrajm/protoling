@@ -4,11 +4,8 @@ import '@/styles.css'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { Chat } from './Chat'
 
-/**
- * Chat is its own page in its own view, because it can start agents that edit
- * files. Never import routes, projects or anything that loads them here:
- * prototype code must not run beside it.
- */
+// Never import routes or projects here: chat can start agents that edit files,
+// so prototype code must not run beside it.
 const root = document.getElementById('root')
 if (!root) throw new Error('Missing #root element')
 

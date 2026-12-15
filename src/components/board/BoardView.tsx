@@ -57,10 +57,8 @@ function Board({
 
   useEffect(() => ui.open(`${project}/${board.slug}`), [ui.open, project, board.slug])
 
-  // Frames in a row, in board order. Positions are derived, never stored.
-  // Selection is read by each frame from the store, not passed here: a new
-  // nodes array mid-click replaces node DOM, losing the click and restarting
-  // the live app inside the frame.
+  // Selection isn't passed here: a new nodes array mid-click replaces node DOM,
+  // losing the click and restarting the app inside the frame.
   const nodes = useMemo<FrameNodeType[]>(
     () =>
       board.frames.map((frame, i) => ({

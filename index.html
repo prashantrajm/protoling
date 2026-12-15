@@ -19,7 +19,6 @@
           saved === 'dark' ||
           (saved !== 'light' &&
             window.matchMedia('(prefers-color-scheme: dark)').matches)
-        // The desktop app's main window; see "Desktop app" in styles.css.
         if (window.protoling) {
           document.documentElement.classList.add('desktop')
           if (window.protoling.platform === 'darwin')

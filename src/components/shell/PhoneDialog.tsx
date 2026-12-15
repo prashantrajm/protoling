@@ -26,11 +26,6 @@ import { useWorkspace } from '@/lib/workspace/store'
 
 const isDesktopApp = navigator.userAgent.includes('Electron/')
 
-/**
- * "Open on phone". Explains the hidden three-finger gesture before the phone
- * preview opens (the preview itself shows no controls), and gives a QR code
- * for the dev server's LAN address.
- */
 export function PhoneDialog() {
   const open = useEditor((s) => s.phoneDialogOpen)
   const setOpen = useEditor((s) => s.setPhoneDialogOpen)
@@ -39,7 +34,6 @@ export function PhoneDialog() {
   const refreshMeta = useWorkspace((s) => s.refreshMeta)
   const location = useLocation()
 
-  // Everything that can be opened: each app's start, then its screens.
   const targets = useMemo(
     () =>
       projects
@@ -56,7 +50,6 @@ export function PhoneDialog() {
     [projects],
   )
 
-  // In play mode, offer exactly what's on screen, variants included.
   const fromRoute = useMemo(() => {
     const play = location.pathname.match(/^\/p\/([^/]+)\/play\/?(.*)$/)
     if (play) return `/${play[1]}${play[2] ? `/${play[2]}` : ''}${location.searchStr}`

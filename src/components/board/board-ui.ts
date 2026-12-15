@@ -2,7 +2,6 @@ import type { AnyRouter } from '@tanstack/react-router'
 import { create } from 'zustand'
 import type { ScreenSnapshot } from '@/lib/bridge'
 
-/** State for the open board. Reset when another board opens. */
 interface BoardUi {
   key: string
   selected: string | null

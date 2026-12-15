@@ -4,10 +4,8 @@ import type { ScreenSnapshot } from './bridge'
 import type { MenuEntry } from './menu'
 import { generateHandoff, handoffTargets } from './motion/handoff'
 
-/** "Copy handoff ▸ SwiftUI…": a screen's motion as code for engineers. */
 export function handoffEntry(screen: ScreenSnapshot | null | undefined): MenuEntry[] {
   if (!screen) return []
-  // The screen's own tokens, plus how it's presented.
   const tokens = screen.transition
     ? { ...screen.tokens, present: screen.transition }
     : screen.tokens

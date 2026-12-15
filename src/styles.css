@@ -3,7 +3,6 @@
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
 
-/* Designs bring their own styles. */
 @source not "../projects/*/designs";
 
 @custom-variant dark (&:is(.dark *));
@@ -104,12 +103,10 @@ body {
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: var(--brand);
 
-  /* Platform accent. Selection, selected variants and keyboard focus. */
   --brand: #8b5cf6;
   --brand-foreground: #ffffff;
   --brand-soft: color-mix(in oklab, #8b5cf6 12%, transparent);
 
-  /* Canvas surface. Prototype colours never read these. */
   --canvas: #f4f5f7;
   --canvas-dot: #d9dce1;
   --frame-border: #c9ced6;
@@ -191,13 +188,11 @@ body {
   animation-play-state: paused !important;
 }
 
-/* Dotted surface behind thumbnails, matching React Flow's background on boards. */
 .pl-dots {
   background-image: radial-gradient(var(--canvas-dot) 1px, transparent 1px);
   background-size: 16px 16px;
 }
 
-/* Boards: arrows attach at frame edges without visible handles. */
 .react-flow .pl-handle {
   opacity: 0;
   pointer-events: none;
@@ -217,8 +212,6 @@ body {
   cursor: default;
 }
 
-/* When a mini app owns the whole page (on a phone, or in the play iframe),
-   it gets the viewport to itself: no page scroll, overscroll or selection. */
 html.pl-standalone,
 html.pl-standalone body {
   overflow: hidden;
@@ -230,8 +223,6 @@ html.pl-standalone body {
   -webkit-touch-callout: none;
 }
 
-/* Desktop app. The window is the app, so nothing in it should behave like a
-   web page: no text selection, hand cursors, or links that drag away. */
 html.desktop {
   overflow: hidden;
   overscroll-behavior: none;
@@ -260,7 +251,6 @@ html.desktop [data-sonner-toaster] {
   left: calc((100vw - var(--pl-covered, 0px)) / 2) !important;
 }
 
-/* Bars that move the window, except where there's something to click. */
 html.desktop-mac .pl-titlebar {
   -webkit-app-region: drag;
 }
@@ -273,12 +263,10 @@ html.desktop-mac
   .pl-titlebar {
   -webkit-app-region: no-drag;
 }
-/* Room for the window buttons, which full screen hides. */
 html.desktop-mac:not(.desktop-full-screen) .pl-window-buttons {
   padding-left: 84px;
 }
 
-/* Agent replies. */
 .pl-markdown > :not(:first-child) {
   margin-top: 0.6em;
 }

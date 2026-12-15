@@ -9,9 +9,6 @@ import {
 import { useEffect, useLayoutEffect, useState } from 'react'
 import { useEditor } from '@/lib/editor'
 
-// Shown once per browser session, on the host only (never in a mini app,
-// a preview link or a share build). Skipped for automation (`snap`) and
-// reduced motion. Any click or key skips it.
 const SEEN_KEY = 'protoling:boot-splash'
 const HOLD_MS = 2400
 const BRAND = '#4a48f4'
@@ -55,8 +52,6 @@ export function BootSplash() {
 
 function Splash({ onSkip }: { onSkip: () => void }) {
   const [{ w, h }] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }))
-  // 0 → 1 as the cursor flies from beyond the bottom-right corner to the
-  // centre. Everything else (the brand colour spreading, tilt, scale) follows it.
   const progress = useMotionValue(0)
   useEffect(() => {
     const controls = animate(progress, 1, {
@@ -69,7 +64,6 @@ function Splash({ onSkip }: { onSkip: () => void }) {
   const startX = w / 2 + 160
   const startY = h / 2 + 160
   const x = useTransform(progress, (p) => startX * (1 - p))
-  // A slight upward arc rather than a straight line.
   const y = useTransform(progress, (p) => startY * (1 - p) - Math.sin(Math.PI * p) * 70)
   const rotate = useTransform(progress, [0, 1], [10, 0])
   const scale = useTransform(progress, [0, 1], [0.7, 1])
@@ -87,7 +81,6 @@ function Splash({ onSkip }: { onSkip: () => void }) {
       <div className="absolute left-1/2 top-1/2">
         <motion.div style={{ x, y, rotate, scale }}>
           <motion.div
-            // Keeps flying the way it points (up and to the left) on exit.
             exit={{ x: -(w / 2 + 260), y: -(h / 2 + 220), scale: 0.7 }}
             transition={{ type: 'spring', visualDuration: 0.5, bounce: 0 }}
             className="-translate-x-1/2 -translate-y-1/2"
@@ -113,8 +106,6 @@ function Splash({ onSkip }: { onSkip: () => void }) {
   )
 }
 
-// The brand colour travels in with the cursor: a circle centred on it that
-// grows from a halo to the whole screen as it reaches the middle.
 function BrandFill({
   progress,
   x,
@@ -145,10 +136,6 @@ function BrandFill({
   )
 }
 
-// A detailed take on public/favicon.svg, after the 3D app icon: a white body
-// with depth, soft shading from the wing and the tail notch, and three
-// translucent wings. The wings share a root near (460, 630) in icon space and
-// each flaps about it, the back ones lagging.
 const BODY = 'M218 362 L600 450 L912 850 L828 924 L800 1022 L602 918 L422 998 Z'
 const WING_FRONT =
   'M450 628 C560 470 762 222 930 190 C986 180 992 250 974 300 C930 430 870 580 800 672 C760 705 700 702 640 688 C580 672 510 650 450 628 Z'
@@ -258,7 +245,6 @@ function FlyingCursor() {
       </defs>
 
       <g filter="url(#bs-shadow)">
-        {/* Back wings, behind the body. */}
         <g className="boot-wing boot-wing-3">
           <path d={WING_BACK} fill="url(#bs-back)" opacity={0.92} />
           <path
@@ -282,7 +268,6 @@ function FlyingCursor() {
           />
         </g>
 
-        {/* Body: an extruded side, then the face with its shading. */}
         <path
           d={BODY}
           transform="translate(8 30)"
@@ -321,7 +306,6 @@ function FlyingCursor() {
           />
         </g>
 
-        {/* Eyes, with a glint. */}
         <g className="boot-blink">
           <g transform="rotate(32 322 444)">
             <rect x="300" y="404" width="44" height="80" rx="22" fill="#211d2e" />
@@ -333,7 +317,6 @@ function FlyingCursor() {
           </g>
         </g>
 
-        {/* Front wing, over the body. */}
         <g className="boot-wing boot-wing-1">
           <path d={WING_FRONT} fill="url(#bs-front)" opacity={0.97} />
           <g clipPath="url(#bs-front-clip)">

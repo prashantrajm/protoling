@@ -1,7 +1,3 @@
-/**
- * Finds the coding agents already installed on this computer and describes how
- * to run them. They use their own sign-in; Protoling never handles credentials.
- */
 import { execFile } from 'node:child_process'
 import { constants } from 'node:fs'
 import { access } from 'node:fs/promises'
@@ -18,9 +14,7 @@ interface AgentDefinition {
   name: string
   binary: string
   signedIn: (binary: string, env: NodeJS.ProcessEnv) => Promise<boolean>
-  /** Arguments for one message. The message itself goes to stdin. */
   args: (root: string, tools: ToolServer, session?: string) => string[]
-  /** Anything this agent must know about where it's running. */
   note: string
   parse: (event: unknown) => AgentEvent[]
 }
@@ -68,7 +62,6 @@ export const agents: Record<AgentId, AgentDefinition> = {
       await run(binary, ['login', 'status'], { env, timeout: 15_000 })
       return true // Exits with an error otherwise.
     },
-    // Its sandbox only lets it write inside the folder it starts in.
     args: (root, tools, session) => [
       'exec',
       ...['--json', '-s', 'workspace-write', '-C', path.join(root, 'projects')],
@@ -107,19 +100,14 @@ export async function findBinary(
     try {
       await access(candidate, constants.X_OK)
       return candidate
-    } catch {
-      // Not here.
-    }
+    } catch {}
   }
   return null
 }
 
 let cached: NodeJS.ProcessEnv | null = null
 
-/**
- * The environment agents run in. An app opened from the Dock doesn't get the
- * PATH you have in a terminal, so ask your shell for it.
- */
+// An app opened from the Dock doesn't get your terminal's PATH.
 export async function agentEnv(refresh = false): Promise<NodeJS.ProcessEnv> {
   if (cached && !refresh) return cached
   const home = homedir()

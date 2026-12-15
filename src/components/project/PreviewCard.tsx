@@ -5,11 +5,6 @@ import { prefersReducedMotion } from '@/lib/editor'
 import { cn } from '@/lib/utils'
 import { Thumbnail } from './Thumbnail'
 
-/**
- * A card with live app frames. Hover or keyboard focus plays them; leaving
- * stops and resets. Reduced motion keeps it still with a play button. On
- * touch, a tap opens the link.
- */
 export function PreviewCard({
   link,
   urls,

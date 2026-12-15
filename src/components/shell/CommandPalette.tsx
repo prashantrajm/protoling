@@ -27,7 +27,6 @@ import { getHostRouter } from '@/lib/router-registry'
 import { projectScreens } from '@/lib/screens'
 import { useWorkspace } from '@/lib/workspace/store'
 
-/** ⌘K: jump to any project, board or screen, and run playback actions. */
 export function CommandPalette() {
   const open = useEditor((s) => s.commandOpen)
   const setOpen = useEditor((s) => s.setCommandOpen)

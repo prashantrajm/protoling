@@ -1,7 +1,4 @@
-/**
- * Chats with the agents, one per project. They live here rather than in the
- * page because the page reloads while an agent edits the files it's made of.
- */
+// Not kept in the page, which reloads while an agent edits its files.
 import { type ChildProcess, spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -35,11 +32,8 @@ export class Chats {
     this.publish = publish
     try {
       this.chats = JSON.parse(readFileSync(file, 'utf8')) as Record<string, Chat>
-      // Nothing survives a restart mid-reply.
       for (const chat of Object.values(this.chats)) chat.running = false
-    } catch {
-      // First run.
-    }
+    } catch {}
   }
 
   get(key: string): Chat {
@@ -70,7 +64,6 @@ export class Chats {
   async send(key: string, agent: AgentId, text: string, context: ChatContext) {
     const before = this.get(key)
     if (before.running || !text.trim() || !Object.hasOwn(agents, agent)) return
-    // Another agent can't continue this one's session.
     const same = before.agent === agent
     const chat: Chat = {
       key,
@@ -124,7 +117,7 @@ export class Chats {
       try {
         event = JSON.parse(line)
       } catch {
-        return // Not an event.
+        return
       }
       for (const e of definition.parse(event)) apply(chat, reply, e)
       this.publishSoon(chat)
@@ -139,7 +132,6 @@ export class Chats {
     })
   }
 
-  /** At most every 40ms: text arrives a few letters at a time. */
   private publishSoon(chat: Chat) {
     if (this.pending.has(chat.key)) return
     this.pending.set(
@@ -192,7 +184,6 @@ function apply(chat: Chat, reply: ChatMessage, e: AgentEvent) {
   }
 }
 
-/** What "this screen" means, so you can talk about what you're looking at. */
 function withContext(text: string, context: ChatContext, note: string): string {
   const facts = [
     'You are inside Protoling, a desktop app for designing mobile app prototypes. The person sees your changes live, and is often a designer: describe results in plain words, briefly.',

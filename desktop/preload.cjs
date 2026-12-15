@@ -1,6 +1,5 @@
-// The main page's bridge; see DesktopApi in api.ts. Prototypes run in that page,
-// so nothing here may change files or start programs. Chat has its own.
-// CommonJS because sandboxed preload scripts can't be modules.
+// Prototypes run in this page, so never expose anything that starts programs
+// or changes code. CommonJS because sandboxed preloads can't be modules.
 const { contextBridge, ipcRenderer } = require('electron')
 
 const listen = (channel) => (listener) => {

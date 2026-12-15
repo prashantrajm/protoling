@@ -140,7 +140,6 @@ function Project({ project }: { project: ProjectEntry }) {
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const current = params.project === slug
-  // Open with its project until you fold or unfold it yourself.
   const [choice, setChoice] = useState<boolean | null>(null)
   const open = choice ?? current
   const name = project.project?.name ?? slug
@@ -254,7 +253,6 @@ function Project({ project }: { project: ProjectEntry }) {
   )
 }
 
-/** Nothing to separate when there are no entries. */
 function separated(entries: MenuEntry[]): MenuEntry[] {
   return entries.length ? ['separator', ...entries] : []
 }

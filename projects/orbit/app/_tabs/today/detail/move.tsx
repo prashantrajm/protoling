@@ -5,10 +5,6 @@ import { useState } from 'react'
 import { spring, useDismiss, useMotion } from '@/runtime'
 import { orbit } from '../../../../shared/ui'
 
-/**
- * A sheet: its parent (Detail) stays mounted underneath, the app behind
- * scales down, and dragging the sheet down dismisses it.
- */
 export const Route = createFileRoute('/orbit/_tabs/today/detail/move')({
   staticData: {
     screen: {

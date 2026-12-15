@@ -1,8 +1,3 @@
-/**
- * Starts the real desktop app and checks it: `bun run check:desktop`.
- * Writes screenshots to snaps/.
- */
-
 import { execFileSync } from 'node:child_process'
 import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -60,7 +55,6 @@ process.stdin.on('data', (d) => (input += d)).on('end', () => {
 `,
 )
 
-// A project with only designs, removed again at the end.
 const sketches = path.resolve('projects', 'desktop-check')
 const design = (name: string, html: string) =>
   writeFile(path.join(sketches, 'designs', `${name}.html`), html)
@@ -107,7 +101,6 @@ try {
     }),
   )
 
-  // The real window, buttons and translucency included, where the OS allows it.
   const shoot = async (name: string) => {
     await page.waitForTimeout(1500)
     const file = `snaps/desktop-${name}.png`
@@ -131,7 +124,6 @@ try {
       const found = Menu.getApplicationMenu()?.getMenuItemById(item)
       return { checked: found?.checked, enabled: found?.enabled }
     }, id)
-  // The page and the window must agree on the theme.
   const themesAgree = async () => {
     const native = await app.evaluate(
       ({ nativeTheme }) => nativeTheme.shouldUseDarkColors,
@@ -333,7 +325,6 @@ try {
   await page.getByRole('button', { name: 'Settings' }).click()
   await page.getByRole('menuitem', { name: 'Appearance' }).waitFor()
   await shoot('settings-dark')
-  // The title bar moves the window, but must still close an open menu.
   await page.mouse.click(700, 20)
   await page.getByRole('menuitem', { name: 'Appearance' }).waitFor({ state: 'detached' })
   check('clicking the title bar closes a menu', true)

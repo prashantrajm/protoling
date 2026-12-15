@@ -15,7 +15,6 @@ import { Message } from './Message'
 
 const agentKey = 'protoling:agent'
 
-/** Chat with the Claude Code or Codex already on this computer. */
 export function Chat() {
   const context = useLookingAt()
   return (
@@ -45,7 +44,6 @@ function Conversation({ context }: { context: ChatContext }) {
   const choose = (id: AgentId) => {
     localStorage.setItem(agentKey, id)
     setPreferred(id)
-    // A conversation belongs to the agent that had it.
     if (chat?.agent && chat.agent !== id) api.clear(project)
   }
 
@@ -118,7 +116,6 @@ function Messages({
   const list = useRef<HTMLDivElement>(null)
   const pinned = useRef(true)
 
-  // Follow the reply, unless you've scrolled up to read.
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the chat changes
   useEffect(() => {
     const el = list.current

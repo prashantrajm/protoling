@@ -20,7 +20,6 @@ export function Message({
     )
   }
   const last = message.parts.at(-1)
-  // A running tool and text being written already show progress.
   const thinking = working && !(last?.type === 'tool' && last.status === 'running')
   return (
     <div className="space-y-2">

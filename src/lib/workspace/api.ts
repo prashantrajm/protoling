@@ -1,7 +1,4 @@
-/** Read-only client for the dev plugin (vite/protoling-plugin.ts). */
-
 export interface Meta {
-  /** Newest edit time per project. */
   updatedAt: Record<string, string>
   network: { exposed: boolean; urls: string[] }
 }

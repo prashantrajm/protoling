@@ -1,9 +1,5 @@
 import type { MotionToken, MotionTokens } from './schema'
 
-/**
- * postMessage protocol between the desktop play page and the mini app in its
- * iframe. Same origin only.
- */
 export interface ScreenSnapshot {
   key: string
   routeId: string

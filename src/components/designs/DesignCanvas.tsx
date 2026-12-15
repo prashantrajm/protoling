@@ -29,7 +29,6 @@ const nodeTypes = { design: DesignNode }
 const designFile = (project: string, name: string) =>
   `projects/${project}/designs/${name}.html`
 
-/** Every design in a project, where you put it. */
 export function DesignCanvas(props: { project: string; projectName: string }) {
   return (
     <ReactFlowProvider>
@@ -44,7 +43,6 @@ function Canvas({ project, projectName }: { project: string; projectName: string
   const [nodes, setNodes] = useState<DesignNodeType[]>([])
   const { fitView, zoomIn, zoomOut, zoomTo } = useReactFlow()
 
-  // Files win, except for what's being moved right now.
   const moving = useRef(false)
   useEffect(() => {
     if (!designs) return
@@ -66,7 +64,6 @@ function Canvas({ project, projectName }: { project: string; projectName: string
     )
   }, [designs, project])
 
-  // Show a design that was just added.
   const count = designs?.length ?? 0
   const shown = useRef(0)
   useEffect(() => {
@@ -74,7 +71,6 @@ function Canvas({ project, projectName }: { project: string; projectName: string
     const first = shown.current === 0
     shown.current = count
     if (!added) return
-    // Once React Flow has drawn it.
     const timer = setTimeout(
       () => void fitView({ duration: first ? 0 : 400, padding: 0.12 }),
       50,
@@ -126,7 +122,6 @@ function Canvas({ project, projectName }: { project: string; projectName: string
         nodes={nodes}
         nodeTypes={nodeTypes}
         onNodesChange={onNodesChange}
-        // Only the desktop app can save where things are.
         nodesDraggable={Boolean(desktop)}
         nodesConnectable={false}
         onlyRenderVisibleElements

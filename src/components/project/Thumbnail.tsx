@@ -5,10 +5,6 @@ import { getDevice } from '@/lib/devices'
 const gap = 40
 const padding = 28
 
-/**
- * Live app frames scaled down to fit a card. Still (animations skipped to
- * their end state) until `playing`; each replay starts them fresh.
- */
 export function Thumbnail({
   urls,
   device: deviceId,

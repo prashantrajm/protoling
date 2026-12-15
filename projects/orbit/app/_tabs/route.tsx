@@ -2,7 +2,6 @@ import { createFileRoute, Outlet } from '@tanstack/react-router'
 import { useTabs } from '@/runtime'
 import { TabBar } from '../../shared/ui'
 
-/** Pathless layout: everything inside shows the tab bar. */
 export const Route = createFileRoute('/orbit/_tabs')({ component: Tabs })
 
 function Tabs() {

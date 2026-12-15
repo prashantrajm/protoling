@@ -10,10 +10,8 @@ export type {
   ChatPart,
 } from '../../desktop/api.ts'
 
-/** Only exists in the chat's own view; see desktop/chat-preload.cjs. */
 export const api = (globalThis as unknown as { protolingChat: ChatApi }).protolingChat
 
-/** The conversation for a project, kept up to date by the desktop app. */
 export function useChat(key: string): Chat | null {
   const [chat, setChat] = useState<Chat | null>(null)
   useEffect(() => {
@@ -34,7 +32,6 @@ export function useChat(key: string): Chat | null {
   return chat
 }
 
-/** What the main window is showing. */
 export function useLookingAt(): ChatContext | null {
   const [context, setContext] = useState<ChatContext | null>(null)
   useEffect(() => {

@@ -1,14 +1,12 @@
 import { BrowserWindow } from 'electron'
 
 export interface Screenshot {
-  /** PNG, base64. */
   image: string
   errors: string[]
 }
 
 const longestSide = 1568 // More pixels than this are lost on the agents.
 
-/** Renders one of our own pages out of sight, so agents can look at their work. */
 export async function takeScreenshot(
   url: string,
   size: { width: number; height: number },
@@ -23,7 +21,7 @@ export async function takeScreenshot(
       offscreen: true,
       sandbox: true,
       contextIsolation: true,
-      partition: 'screenshot', // Shares nothing with the app, and isn't kept.
+      partition: 'screenshot',
     },
   })
   const errors: string[] = []

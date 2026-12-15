@@ -9,19 +9,7 @@ import { discoverProjects } from './projects.ts'
 
 const configModule = 'virtual:protoling/config'
 
-/**
- * - `virtual:protoling/config` tells the app the build mode, its projects and
- *   where `/` goes.
- * - In share builds, narrows `/projects/*` globs to the shared projects.
- * - In dev: a read-only endpoint (edit times and LAN URLs for "Open on
- *   phone"), and a restart when a project is added or removed, because
- *   projects are mounted into the route tree when the server starts.
- *
- *   Also serves designs and says when they change.
- *
- * The server only reads. Anyone who can open a prototype can reach it, so
- * saving goes through the desktop app instead.
- */
+// Only reads: anyone who can open a prototype can reach this server.
 export function protoling({
   mode,
   projects,
@@ -92,9 +80,8 @@ export function protoling({
         if (!file) return send(res, 404, { error: 'No such file' })
         res.setHeader('Content-Type', file.type)
         res.setHeader('Cache-Control', 'no-store')
-        // Keeps a design apart from everything else here, however it's opened.
         res.setHeader('Content-Security-Policy', 'sandbox allow-scripts')
-        // Which makes it a stranger to its own fonts unless they allow it.
+        // The sandbox gives designs an opaque origin, so their fonts need this.
         if (file.type.startsWith('font/'))
           res.setHeader('Access-Control-Allow-Origin', '*')
         res.end(file.body)

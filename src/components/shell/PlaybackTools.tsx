@@ -2,7 +2,6 @@ import { RotateCcw, Snail } from 'lucide-react'
 import { slowMotionFactor, useEditor } from '@/lib/editor'
 import { ToolButton } from './Toolbar'
 
-/** The controls Play and boards have in common. */
 export function PlaybackTools() {
   const slowMotion = useEditor((s) => s.slowMotion)
   const toggleSlowMotion = useEditor((s) => s.toggleSlowMotion)

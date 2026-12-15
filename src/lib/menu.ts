@@ -6,7 +6,6 @@ export type MenuEntry =
   | {
       label: string
       icon?: LucideIcon
-      /** Shown on the right, e.g. "⌘K". The key itself is handled elsewhere. */
       shortcut?: string
       onSelect?: () => void
       checked?: boolean
@@ -14,7 +13,6 @@ export type MenuEntry =
       submenu?: MenuEntry[]
     }
 
-/** The open right-click menu, if any. Drawn once, by ContextMenuHost. */
 export const useContextMenu = create<{
   menu: { entries: MenuEntry[]; x: number; y: number } | null
   close: () => void

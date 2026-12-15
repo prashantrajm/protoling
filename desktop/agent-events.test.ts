@@ -15,7 +15,6 @@ describe('Claude Code', () => {
         parent_tool_use_id: null,
         message: {
           content: [
-            // Already streamed, so it must not appear twice.
             { type: 'text', text: 'Hi' },
             {
               type: 'tool_use',

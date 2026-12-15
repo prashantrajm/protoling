@@ -41,7 +41,6 @@ function Today() {
   const check = useMotion('check')
   const progress = useMotion('progress')
   const navigate = useNavigate()
-  // A structural variant: "Quick fade" drops the slide and only fades.
   const fadeOnly = useVariant().id === 'quick-fade'
 
   const [tasks, setTasks] = useState(initialTasks)

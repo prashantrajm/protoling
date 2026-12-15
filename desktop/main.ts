@@ -1,4 +1,3 @@
-/** Protoling's desktop app: one window, its menu, and the local server. */
 import { readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import {
@@ -51,7 +50,6 @@ let page: PageState = {
 }
 
 app.setName('Protoling')
-// Lets tests run beside an app that's already open.
 if (process.env.PROTOLING_USER_DATA)
   app.setPath('userData', process.env.PROTOLING_USER_DATA)
 
@@ -73,7 +71,6 @@ if (!app.requestSingleInstanceLock()) {
     void stopServer()
   })
   app.on('web-contents-created', (_, contents) => {
-    // Protoling's own pages open in a window; everything else in the browser.
     contents.setWindowOpenHandler(({ url }) => {
       if (isOwn(url))
         return {
@@ -97,7 +94,6 @@ const windowOptions = {
 }
 
 async function start() {
-  // Copying links and code is the only permission Protoling needs.
   session.defaultSession.setPermissionRequestHandler((_, permission, allow) =>
     allow(permission === 'clipboard-sanitized-write' || permission === 'fullscreen'),
   )
@@ -123,8 +119,6 @@ function openMainWindow() {
     title: 'Protoling',
     // Matches --sidebar in styles.css, so nothing flashes before the page draws.
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#0b0b0c' : '#f0f0f2',
-    // On a Mac the page draws its own title bar around the window buttons.
-    // Elsewhere the standard frame stays.
     ...(mac
       ? {
           titleBarStyle: 'hidden' as const,
@@ -153,7 +147,6 @@ function openMainWindow() {
   void window.loadURL(origin)
 }
 
-/** Text gets the standard editing menu. Pages handle their other right-clicks. */
 function addTextMenu(contents: WebContents) {
   contents.on('context-menu', (_, { isEditable, selectionText }) => {
     const items: MenuItemConstructorOptions[] = isEditable
@@ -211,7 +204,6 @@ function placeChat(bounds: Rectangle | null) {
 
 const boundsFile = () => path.join(app.getPath('userData'), 'window.json')
 
-/** Where the window was last time, if that's still on a connected screen. */
 function savedBounds(): Partial<Rectangle> {
   try {
     const saved = JSON.parse(readFileSync(boundsFile(), 'utf8')) as Rectangle
@@ -223,16 +215,14 @@ function savedBounds(): Partial<Rectangle> {
       saved.y < workArea.y + workArea.height - 100
     return visible ? saved : { width: saved.width, height: saved.height }
   } catch {
-    return {} // First run.
+    return {}
   }
 }
 
 function saveBounds(bounds: Rectangle) {
   try {
     writeFileSync(boundsFile(), JSON.stringify(bounds))
-  } catch {
-    // Only a convenience.
-  }
+  } catch {}
 }
 
 function listenToPage() {
@@ -251,7 +241,6 @@ function listenToPage() {
   ipcMain.on('state', (event, next: PageState) => {
     if (!trusted(event)) return
     page = next
-    // The menu bar and system dialogs follow the chosen theme.
     nativeTheme.themeSource = next.theme
     buildMenu()
   })
@@ -392,7 +381,6 @@ function buildMenu(phoneEnabled = true) {
     id,
     label,
     click: () => {
-      // These open something to type in, and chat may have the keyboard.
       if (id === 'search' || id === 'phone') mainWindow?.webContents.focus()
       mainWindow?.webContents.send('command', id)
     },

@@ -2,11 +2,6 @@ import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { getDevice } from '../src/lib/devices.ts'
 
-/**
- * Designs are plain HTML files in projects/<project>/designs/. Where they sit
- * on the canvas is in layout.json beside them. Files are the only truth, so
- * people, agents and the canvas can all change them.
- */
 export interface Box {
   x: number
   y: number
@@ -15,10 +10,8 @@ export interface Box {
 }
 
 export interface Design extends Box {
-  /** File name without .html. */
   name: string
   title: string
-  /** Changes when any file in the folder does, so it's shown again. */
   version: number
 }
 
@@ -61,7 +54,6 @@ export function listDesigns(root: string, project: string): Design[] {
     return stats.get(`${name}.html`)?.birthtimeMs ?? 0
   }
 
-  // Anything without a place goes in a row to the right of the rest.
   const placed = names.flatMap((name) => (layout[name] ? [layout[name]] : []))
   let x = placed.length ? Math.max(...placed.map((b) => b.x + b.width)) + gap : 0
   const y = placed.length ? Math.min(...placed.map((b) => b.y)) : 0
@@ -78,7 +70,6 @@ export function listDesigns(root: string, project: string): Design[] {
   })
 }
 
-/** Moves or resizes designs. Ignores names without a file and odd numbers. */
 export function saveLayout(root: string, project: string, changes: unknown): void {
   const folder = designsFolder(root, project)
   const layout = readLayout(folder)
@@ -152,7 +143,6 @@ const types: Record<string, string> = {
   '.otf': 'font/otf',
 }
 
-/** A file a design may load: one of the types above, inside its folder. */
 export function readDesignFile(
   root: string,
   project: string,

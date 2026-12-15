@@ -2,10 +2,7 @@ import { type PointerEvent, useLayoutEffect, useRef } from 'react'
 import { desktop } from '@/lib/desktop'
 import { chatLimits, useEditor } from '@/lib/editor'
 
-/**
- * Holds the space where the desktop app shows the chat. Chat is a separate
- * view on top of this page, so prototypes running here can't reach it.
- */
+// The desktop app draws the chat over this space, as a separate view.
 export function ChatSlot() {
   const width = useEditor((s) => s.chatWidth)
   const setWidth = useEditor((s) => s.setChatWidth)
@@ -19,7 +16,6 @@ export function ChatSlot() {
       const { x, y, width, height } = el.getBoundingClientRect()
       desktop?.placeChat({ x, y, width, height })
     }
-    // Its height follows the window; its position also follows its own width.
     const observer = new ResizeObserver(report)
     observer.observe(el)
     window.addEventListener('resize', report)

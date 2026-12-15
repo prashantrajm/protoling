@@ -9,10 +9,6 @@ import { ChatSlot } from './ChatSlot'
 import { ContextMenuHost } from './Menu'
 import { ToolButton, ToolbarSlot } from './Toolbar'
 
-/**
- * The window: sidebar and title bar on one surface, content in a raised panel. It stays mounted while you move
- * around; only the content, and what it puts in the title bar, changes.
- */
 export function AppShell({ children }: { children: ReactNode }) {
   const open = useEditor((s) => s.sidebarOpen)
   const width = useEditor((s) => s.sidebarWidth)
@@ -107,7 +103,6 @@ function ResizeHandle() {
   )
 }
 
-/** Carries out menu bar items, and keeps their ticks in step with the page. */
 function useDesktopSync() {
   const router = useRouter()
   const { pathname } = useLocation()
