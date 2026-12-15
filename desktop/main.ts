@@ -1,0 +1,409 @@
+/** Protoling's desktop app: one window, its menu, and the local server. */
+import { readFileSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
+import {
+  app,
+  BrowserWindow,
+  dialog,
+  type IpcMainEvent,
+  type IpcMainInvokeEvent,
+  ipcMain,
+  Menu,
+  type MenuItemConstructorOptions,
+  nativeTheme,
+  type Rectangle,
+  screen,
+  session,
+  shell,
+  type UtilityProcess,
+  utilityProcess,
+} from 'electron'
+import { detectAgents } from './agents.ts'
+import type { AgentId, ChatContext, Command, PageState } from './api.ts'
+import { Chats } from './chat.ts'
+import type { ServerMessage } from './server.ts'
+
+const mac = process.platform === 'darwin'
+const root = path.resolve(import.meta.dirname, '..')
+// Fixed, because saved preferences belong to the page's address. If it's
+// taken, Vite picks the next free one.
+const preferredPort = Number(process.env.PROTOLING_PORT ?? 4870)
+
+let server: UtilityProcess | null = null
+let origin = ''
+let phoneAccess = false
+let chats: Chats | null = null
+let mainWindow: BrowserWindow | null = null
+let page: PageState = {
+  theme: 'system',
+  slowMotion: false,
+  sidebar: true,
+  chat: true,
+  view: 'project',
+}
+
+app.setName('Protoling')
+// Lets tests run beside an app that's already open.
+if (process.env.PROTOLING_USER_DATA)
+  app.setPath('userData', process.env.PROTOLING_USER_DATA)
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit()
+} else {
+  app.on('second-instance', () => {
+    if (mainWindow?.isMinimized()) mainWindow.restore()
+    mainWindow?.focus()
+  })
+  app.on('window-all-closed', () => {
+    if (process.platform !== 'darwin') app.quit()
+  })
+  app.on('activate', () => {
+    if (!mainWindow && origin) openMainWindow()
+  })
+  app.on('before-quit', () => {
+    chats?.stopAll()
+    void stopServer()
+  })
+  app.on('web-contents-created', (_, contents) => {
+    // Protoling's own pages open in a window; everything else in the browser.
+    contents.setWindowOpenHandler(({ url }) => {
+      if (isOwn(url))
+        return {
+          action: 'allow',
+          overrideBrowserWindowOptions: { ...windowOptions, width: 560, height: 960 },
+        }
+      openOutside(url)
+      return { action: 'deny' }
+    })
+    contents.on('will-navigate', (event) => {
+      if (isOwn(event.url)) return
+      event.preventDefault()
+      openOutside(event.url)
+    })
+  })
+  void app.whenReady().then(start)
+}
+
+const windowOptions = {
+  webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false },
+}
+
+async function start() {
+  // Copying links and code is the only permission Protoling needs.
+  session.defaultSession.setPermissionRequestHandler((_, permission, allow) =>
+    allow(permission === 'clipboard-sanitized-write' || permission === 'fullscreen'),
+  )
+  listenToPage()
+  buildMenu()
+  try {
+    await startServer()
+    openMainWindow()
+  } catch (error) {
+    dialog.showErrorBox('Protoling could not start', String(error))
+    app.exit(1)
+  }
+}
+
+function openMainWindow() {
+  const window = new BrowserWindow({
+    width: 1440,
+    height: 940,
+    ...savedBounds(),
+    minWidth: 900,
+    minHeight: 600,
+    show: false,
+    title: 'Protoling',
+    // Matches --sidebar in styles.css, so nothing flashes before the page draws.
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#0b0b0c' : '#f0f0f2',
+    // On a Mac the page draws its own title bar around the window buttons.
+    // Elsewhere the standard frame stays.
+    ...(mac
+      ? {
+          titleBarStyle: 'hidden' as const,
+          trafficLightPosition: { x: 16, y: 15 },
+        }
+      : {}),
+    webPreferences: {
+      ...windowOptions.webPreferences,
+      preload: path.join(root, 'desktop', 'preload.cjs'),
+    },
+  })
+  mainWindow = window
+  window.once('ready-to-show', () => window.show())
+  window.on('close', () => saveBounds(window.getNormalBounds()))
+  window.on('closed', () => {
+    mainWindow = null
+  })
+  const sendFullScreen = () =>
+    window.webContents.send('full-screen', window.isFullScreen())
+  window.on('enter-full-screen', sendFullScreen)
+  window.on('leave-full-screen', sendFullScreen)
+  window.webContents.on('did-finish-load', sendFullScreen)
+  // Text gets the standard editing menu. The page handles its own right-clicks.
+  window.webContents.on('context-menu', (_, { isEditable, selectionText }) => {
+    if (isEditable)
+      Menu.buildFromTemplate([
+        { role: 'cut' },
+        { role: 'copy' },
+        { role: 'paste' },
+        { type: 'separator' },
+        { role: 'selectAll' },
+      ]).popup({ window })
+    else if (selectionText.trim())
+      Menu.buildFromTemplate([{ role: 'copy' }]).popup({ window })
+  })
+  void window.loadURL(origin)
+}
+
+const boundsFile = () => path.join(app.getPath('userData'), 'window.json')
+
+/** Where the window was last time, if that's still on a connected screen. */
+function savedBounds(): Partial<Rectangle> {
+  try {
+    const saved = JSON.parse(readFileSync(boundsFile(), 'utf8')) as Rectangle
+    const { workArea } = screen.getDisplayMatching(saved)
+    const visible =
+      saved.x < workArea.x + workArea.width - 100 &&
+      saved.x + saved.width > workArea.x + 100 &&
+      saved.y >= workArea.y &&
+      saved.y < workArea.y + workArea.height - 100
+    return visible ? saved : { width: saved.width, height: saved.height }
+  } catch {
+    return {} // First run.
+  }
+}
+
+function saveBounds(bounds: Rectangle) {
+  try {
+    writeFileSync(boundsFile(), JSON.stringify(bounds))
+  } catch {
+    // Only a convenience.
+  }
+}
+
+function listenToPage() {
+  // Only the main window's own page may ask; never a prototype in a frame.
+  const trusted = (event: IpcMainEvent | IpcMainInvokeEvent) =>
+    event.sender === mainWindow?.webContents &&
+    event.senderFrame === event.sender.mainFrame &&
+    isOwn(event.senderFrame?.url ?? '')
+
+  ipcMain.on('state', (event, next: PageState) => {
+    if (!trusted(event)) return
+    page = next
+    // The menu bar and system dialogs follow the chosen theme.
+    nativeTheme.themeSource = next.theme
+    buildMenu()
+  })
+
+  const all = new Chats(root, path.join(app.getPath('userData'), 'chats.json'), (chat) =>
+    mainWindow?.webContents.send('chat', chat),
+  )
+  chats = all
+  ipcMain.handle('chat:agents', (event) => (trusted(event) ? detectAgents() : []))
+  ipcMain.handle('chat:get', (event, key: string) =>
+    trusted(event) ? all.get(key) : null,
+  )
+  ipcMain.on(
+    'chat:send',
+    (event, key: string, agent: AgentId, text: string, context: ChatContext) => {
+      if (trusted(event)) void all.send(key, agent, text, context)
+    },
+  )
+  ipcMain.on('chat:stop', (event, key: string) => {
+    if (trusted(event)) all.stop(key)
+  })
+  ipcMain.on('chat:clear', (event, key: string) => {
+    if (trusted(event)) all.clear(key)
+  })
+
+  ipcMain.on('reveal', (event, relative: string) => {
+    if (!trusted(event)) return
+    const projects = path.join(root, 'projects')
+    const target = path.resolve(root, relative)
+    if (target.startsWith(projects + path.sep)) shell.showItemInFolder(target)
+  })
+}
+
+function startServer(): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const child = utilityProcess.fork(
+      path.join(root, 'desktop', 'server.ts'),
+      [root, String(preferredPort), phoneAccess ? 'network' : 'local'],
+      { cwd: root, stdio: 'inherit', serviceName: 'Protoling server' },
+    )
+    server = child
+    let ready = false
+    child.on('message', (message: ServerMessage) => {
+      if (message.type === 'error') return reject(new Error(message.message))
+      ready = true
+      origin = `http://localhost:${message.port}`
+      resolve()
+    })
+    child.on('exit', (code) => {
+      // stopServer() clears `server` first, so this is only an unexpected exit.
+      if (server !== child) return
+      server = null
+      if (!ready) return reject(new Error(`The local server exited with code ${code}.`))
+      dialog.showErrorBox(
+        'Protoling’s local server stopped',
+        'Your files are safe. Quit and reopen Protoling to continue.',
+      )
+    })
+  })
+}
+
+function stopServer(): Promise<void> {
+  const child = server
+  server = null
+  if (!child) return Promise.resolve()
+  return new Promise((resolve) => {
+    child.once('exit', () => resolve())
+    child.kill()
+  })
+}
+
+/** Off by default: while on, anyone on the same network can open your prototypes. */
+async function setPhoneAccess(on: boolean) {
+  const here = mainWindow ? new URL(mainWindow.webContents.getURL()) : null
+  phoneAccess = on
+  buildMenu(false)
+  try {
+    await stopServer()
+    await startServer()
+    if (here) await mainWindow?.loadURL(origin + here.pathname + here.search)
+  } catch (error) {
+    dialog.showErrorBox('Could not restart the local server', String(error))
+  }
+  buildMenu()
+}
+
+function isOwn(url: string): boolean {
+  return URL.canParse(url) && new URL(url).origin === origin
+}
+
+function openOutside(url: string) {
+  if (/^(https?|mailto):/.test(url)) void shell.openExternal(url)
+}
+
+function buildMenu(phoneEnabled = true) {
+  const command = (
+    label: string,
+    id: Command,
+    more: MenuItemConstructorOptions = {},
+  ): MenuItemConstructorOptions => ({
+    id,
+    label,
+    click: () => mainWindow?.webContents.send('command', id),
+    ...more,
+  })
+  const onBoard = page.view === 'board'
+  const onScreen = page.view !== 'project'
+  const separator = { type: 'separator' } as const
+
+  const template: MenuItemConstructorOptions[] = [
+    ...(mac ? [{ role: 'appMenu' } as const] : []),
+    {
+      label: 'File',
+      submenu: [
+        {
+          label: mac ? 'Show Projects in Finder' : 'Show Projects Folder',
+          click: () => void shell.openPath(path.join(root, 'projects')),
+        },
+        separator,
+        command('Open on Phone…', 'phone'),
+        {
+          id: 'phone-access',
+          label: 'Allow Phones on This Wi-Fi',
+          type: 'checkbox',
+          checked: phoneAccess,
+          enabled: phoneEnabled,
+          click: () => void setPhoneAccess(!phoneAccess),
+        },
+        separator,
+        { role: mac ? 'close' : 'quit' },
+      ],
+    },
+    { role: 'editMenu' },
+    {
+      label: 'View',
+      submenu: [
+        command('Sidebar', 'sidebar', {
+          type: 'checkbox',
+          checked: page.sidebar,
+          accelerator: 'CmdOrCtrl+\\',
+        }),
+        command('Chat', 'chat', {
+          type: 'checkbox',
+          checked: page.chat,
+          accelerator: 'CmdOrCtrl+J',
+        }),
+        separator,
+        command('Zoom In', 'zoom-in', {
+          enabled: onBoard,
+          accelerator: 'CmdOrCtrl+Plus',
+        }),
+        // ⌘= without Shift, which is what people actually press.
+        command('Zoom In', 'zoom-in', {
+          id: 'zoom-in-equals',
+          enabled: onBoard,
+          accelerator: 'CmdOrCtrl+=',
+          visible: false,
+        }),
+        command('Zoom Out', 'zoom-out', {
+          enabled: onBoard,
+          accelerator: 'CmdOrCtrl+-',
+        }),
+        command('Actual Size', 'zoom-actual', {
+          enabled: onBoard,
+          accelerator: 'CmdOrCtrl+0',
+        }),
+        command('Zoom to Fit', 'zoom-fit', {
+          enabled: onBoard,
+          accelerator: 'CmdOrCtrl+9',
+        }),
+        separator,
+        {
+          label: 'Appearance',
+          submenu: (['system', 'light', 'dark'] as const).map((theme) =>
+            command(theme[0].toUpperCase() + theme.slice(1), `theme-${theme}`, {
+              type: 'radio',
+              checked: page.theme === theme,
+            }),
+          ),
+        },
+        { role: 'togglefullscreen' },
+        separator,
+        {
+          label: 'Developer',
+          submenu: [
+            { role: 'reload', accelerator: 'CmdOrCtrl+Alt+Shift+R' },
+            { role: 'toggleDevTools' },
+          ],
+        },
+      ],
+    },
+    {
+      label: 'Go',
+      submenu: [
+        command('Search…', 'search', { accelerator: 'CmdOrCtrl+K' }),
+        separator,
+        command('Back', 'back', { accelerator: 'CmdOrCtrl+[' }),
+        command('Forward', 'forward', { accelerator: 'CmdOrCtrl+]' }),
+      ],
+    },
+    {
+      label: 'Playback',
+      submenu: [
+        command('Replay', 'replay', { enabled: onScreen, accelerator: 'CmdOrCtrl+R' }),
+        command('Slow Motion', 'slow-motion', {
+          type: 'checkbox',
+          checked: page.slowMotion,
+          accelerator: 'CmdOrCtrl+Alt+R',
+        }),
+      ],
+    },
+    { role: 'windowMenu' },
+  ]
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template))
+}

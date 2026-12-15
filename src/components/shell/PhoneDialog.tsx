@@ -24,6 +24,8 @@ import { getHostRouter } from '@/lib/router-registry'
 import { projectScreens } from '@/lib/screens'
 import { useWorkspace } from '@/lib/workspace/store'
 
+const isDesktopApp = navigator.userAgent.includes('Electron/')
+
 /**
  * "Open on phone". Explains the hidden three-finger gesture before the phone
  * preview opens (the preview itself shows no controls), and gives a QR code
@@ -118,9 +120,22 @@ export function PhoneDialog() {
           <div className="flex gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm">
             <TriangleAlert className="mt-0.5 size-4 shrink-0 text-amber-600" />
             <p>
-              The dev server only accepts connections from this computer. Stop it and run{' '}
-              <code className="rounded bg-background px-1 py-0.5">bun run dev:phone</code>{' '}
-              to make it reachable from your phone.
+              {isDesktopApp ? (
+                <>
+                  Phones can't connect yet. In the menu bar, choose{' '}
+                  <strong>File → Allow Phones on This Wi-Fi</strong>. Anyone on the same
+                  network can then open your prototypes until you turn it off.
+                </>
+              ) : (
+                <>
+                  The dev server only accepts connections from this computer. Stop it and
+                  run{' '}
+                  <code className="rounded bg-background px-1 py-0.5">
+                    bun run dev:phone
+                  </code>{' '}
+                  to make it reachable from your phone.
+                </>
+              )}
             </p>
           </div>
         )}
