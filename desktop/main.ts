@@ -20,6 +20,7 @@ import {
   type WebContents,
   WebContentsView,
 } from 'electron'
+import { saveLayout } from '../vite/designs.ts'
 import { detectAgents } from './agents.ts'
 import type { AgentId, ChatContext, Command, PageState } from './api.ts'
 import { Chats } from './chat.ts'
@@ -257,6 +258,14 @@ function listenToPage() {
     if (!trusted(event)) return
     context = cleanContext(next)
     chatView?.webContents.send('context', context)
+  })
+  ipcMain.on('save-layout', (event, project: string, layout: unknown) => {
+    if (!trusted(event)) return
+    try {
+      saveLayout(root, project, layout)
+    } catch (error) {
+      console.error('Could not save the layout', error)
+    }
   })
   ipcMain.on('place-chat', (event, bounds: Rectangle | null) => {
     if (!trusted(event)) return

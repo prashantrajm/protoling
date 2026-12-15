@@ -16,5 +16,6 @@ contextBridge.exposeInMainWorld('protoling', {
   setState: (state) => ipcRenderer.send('state', state),
   reveal: (path) => ipcRenderer.send('reveal', path),
   setContext: (context) => ipcRenderer.send('context', context),
+  saveLayout: (project, layout) => ipcRenderer.send('save-layout', project, layout),
   placeChat: (bounds) => ipcRenderer.send('place-chat', bounds),
 })

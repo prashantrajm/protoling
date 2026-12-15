@@ -11,7 +11,7 @@ import { useHotkeys } from 'react-hotkeys-hook'
 import { PlaybackTools } from '@/components/shell/PlaybackTools'
 import { Toolbar } from '@/components/shell/Toolbar'
 import type { ResolvedBoard } from '@/lib/boards'
-import { useChatContext } from '@/lib/chat'
+import { screenContext, useChatContext } from '@/lib/chat'
 import { useCommand } from '@/lib/desktop'
 import { getDevice } from '@/lib/devices'
 import { resolvedTheme, useEditor } from '@/lib/editor'
@@ -90,7 +90,7 @@ function Board({
   const snapshot = ui.selected ? (ui.snapshots[ui.selected] ?? null) : null
   const selectedRouter = ui.selected ? ui.routers[ui.selected] : undefined
 
-  useChatContext(project, snapshot, board.name)
+  useChatContext(project, { ...screenContext(project, snapshot), board: board.name })
 
   useHotkeys('escape', () => ui.select(null))
   const fit = () => void fitView({ duration: 400, padding: 0.12 })

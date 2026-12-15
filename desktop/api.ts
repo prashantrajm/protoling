@@ -1,3 +1,5 @@
+import type { Box } from '../vite/designs.ts'
+
 /** What the desktop app offers the page as `window.protoling`. Types only. */
 
 /** Menu bar items the page carries out. */
@@ -70,6 +72,8 @@ export interface ChatContext {
   name?: string
   board?: string
   screen?: string
+  /** Selected designs. */
+  design?: string
   file?: string
   variant?: string
 }
@@ -95,6 +99,8 @@ export interface DesktopApi {
   /** Shows a file or folder inside projects/ in Finder. */
   reveal: (path: string) => void
   setContext: (context: ChatContext) => void
+  /** Saves where designs are on the canvas, by name. */
+  saveLayout: (project: string, layout: Record<string, Box>) => void
   /** Where to show the chat view, or null to hide it. */
   placeChat: (
     bounds: { x: number; y: number; width: number; height: number } | null,

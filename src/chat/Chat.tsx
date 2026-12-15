@@ -195,7 +195,7 @@ function Composer({
   }
 
   const looking = [
-    context.screen ?? context.board ?? context.name,
+    context.screen ?? context.design ?? context.board ?? context.name,
     context.variant,
   ].filter((part) => part && part !== 'Default')
 

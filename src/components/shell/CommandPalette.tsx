@@ -1,6 +1,7 @@
 import { useNavigate } from '@tanstack/react-router'
 import {
   Folder,
+  Frame,
   LayoutGrid,
   Monitor,
   Moon,
@@ -98,6 +99,20 @@ export function CommandPalette() {
                 >
                   <Folder />
                   {name}
+                </CommandItem>
+                <CommandItem
+                  value={`designs ${name}`}
+                  onSelect={() =>
+                    run(() =>
+                      navigate({
+                        to: '/p/$project/designs',
+                        params: { project: p.slug },
+                      }),
+                    )
+                  }
+                >
+                  <Frame />
+                  {name} designs
                 </CommandItem>
                 {p.hasApp && (
                   <CommandItem

@@ -12,7 +12,7 @@ import {
   toolButton,
 } from '@/components/shell/Toolbar'
 import { type FromApp, readMessage, type ScreenSnapshot, type ToApp } from '@/lib/bridge'
-import { useChatContext } from '@/lib/chat'
+import { screenContext, useChatContext } from '@/lib/chat'
 import { desktop } from '@/lib/desktop'
 import { deviceIds, devices, getDevice } from '@/lib/devices'
 import { useEditor, useTimeScale } from '@/lib/editor'
@@ -164,7 +164,7 @@ function PlayPage() {
   }, [])
 
   const name = entry?.project?.name ?? project
-  useChatContext(project, screen)
+  useChatContext(project, screenContext(project, screen))
 
   return (
     <div className="flex h-full">

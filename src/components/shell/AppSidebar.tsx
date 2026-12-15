@@ -8,7 +8,7 @@ import {
 import {
   ChevronRight,
   Folder,
-  FolderSearch,
+  Frame,
   LayoutGrid,
   type LucideIcon,
   Monitor,
@@ -26,6 +26,7 @@ import { projectBoards } from '@/lib/boards'
 import { desktop } from '@/lib/desktop'
 import { type Theme, useEditor } from '@/lib/editor'
 import type { MenuEntry } from '@/lib/menu'
+import { revealEntries } from '@/lib/reveal-menu'
 import { getHostRouter } from '@/lib/router-registry'
 import { fileForRoute, projectScreens } from '@/lib/screens'
 import { cn } from '@/lib/utils'
@@ -141,7 +142,7 @@ function Project({ project }: { project: ProjectEntry }) {
   const current = params.project === slug
   // Open with its project until you fold or unfold it yourself.
   const [choice, setChoice] = useState<boolean | null>(null)
-  const open = (choice ?? current) && project.hasApp
+  const open = choice ?? current
   const name = project.project?.name ?? slug
 
   const play = (inside = '') =>
@@ -149,9 +150,10 @@ function Project({ project }: { project: ProjectEntry }) {
   const insidePath = pathname.startsWith(`/p/${slug}/play`)
     ? pathname.slice(`/p/${slug}/play`.length).replace(/^\/+|\/+$/g, '')
     : null
-  const screens = open
-    ? projectScreens(getHostRouter(), slug).filter((s) => s.url !== null)
-    : []
+  const screens =
+    open && project.hasApp
+      ? projectScreens(getHostRouter(), slug).filter((s) => s.url !== null)
+      : []
 
   return (
     <li>
@@ -169,7 +171,7 @@ function Project({ project }: { project: ProjectEntry }) {
             onSelect: () => play(),
             disabled: !project.hasApp,
           },
-          ...revealEntries(`projects/${slug}/project.json`),
+          ...separated(revealEntries(`projects/${slug}/project.json`)),
         ])}
       >
         <button
@@ -179,7 +181,6 @@ function Project({ project }: { project: ProjectEntry }) {
           onClick={() => setChoice(!open)}
           className={cn(
             'grid h-7 w-5 shrink-0 place-items-center outline-none focus-visible:ring-2 focus-visible:ring-brand [&_svg]:size-3 [&_svg]:transition-transform',
-            !project.hasApp && 'invisible',
           )}
         >
           <ChevronRight className={cn(open && 'rotate-90')} />
@@ -197,12 +198,20 @@ function Project({ project }: { project: ProjectEntry }) {
       {open && (
         <ul>
           <Item
-            icon={Play}
-            label="Play"
-            active={insidePath === ''}
-            link={{ to: '/p/$project/play/$', params: { project: slug, _splat: '' } }}
+            icon={Frame}
+            label="Designs"
+            active={pathname === `/p/${slug}/designs`}
+            link={{ to: '/p/$project/designs', params: { project: slug } }}
           />
-          {projectBoards(project).map((board) => (
+          {project.hasApp && (
+            <Item
+              icon={Play}
+              label="Play"
+              active={insidePath === ''}
+              link={{ to: '/p/$project/play/$', params: { project: slug, _splat: '' } }}
+            />
+          )}
+          {(project.hasApp ? projectBoards(project) : []).map((board) => (
             <Item
               key={board.slug}
               icon={LayoutGrid}
@@ -214,9 +223,11 @@ function Project({ project }: { project: ProjectEntry }) {
               }}
             />
           ))}
-          <li className="pl-5">
-            <SectionLabel>Screens</SectionLabel>
-          </li>
+          {screens.length > 0 && (
+            <li className="pl-5">
+              <SectionLabel>Screens</SectionLabel>
+            </li>
+          )}
           {screens.map((screen) => {
             const inside = (screen.url as string).slice(slug.length + 2)
             const file = fileForRoute(screen.routeId, slug)
@@ -232,7 +243,7 @@ function Project({ project }: { project: ProjectEntry }) {
                 }}
                 menu={() => [
                   { label: 'Play from here', icon: Play, onSelect: () => play(inside) },
-                  ...(file ? revealEntries(file) : []),
+                  ...separated(file ? revealEntries(file) : []),
                 ]}
               />
             )
@@ -243,17 +254,9 @@ function Project({ project }: { project: ProjectEntry }) {
   )
 }
 
-/** Only the desktop app can open a folder. */
-function revealEntries(path: string): MenuEntry[] {
-  if (!desktop) return []
-  return [
-    'separator',
-    {
-      label: isMac ? 'Show in Finder' : 'Show in folder',
-      icon: FolderSearch,
-      onSelect: () => desktop?.reveal(path),
-    },
-  ]
+/** Nothing to separate when there are no entries. */
+function separated(entries: MenuEntry[]): MenuEntry[] {
+  return entries.length ? ['separator', ...entries] : []
 }
 
 function Item({

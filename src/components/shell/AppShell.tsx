@@ -115,7 +115,7 @@ function useDesktopSync() {
   const { theme, slowMotion, sidebarOpen, chatOpen } = editor
   const view: PageState['view'] = /^\/p\/[^/]+\/play(\/|$)/.test(pathname)
     ? 'play'
-    : /^\/p\/[^/]+\/boards\//.test(pathname)
+    : /^\/p\/[^/]+\/(boards\/|designs$)/.test(pathname)
       ? 'board'
       : 'project'
 

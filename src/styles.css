@@ -3,6 +3,9 @@
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
 
+/* Designs bring their own styles. */
+@source not "../projects/*/designs";
+
 @custom-variant dark (&:is(.dark *));
 
 html,

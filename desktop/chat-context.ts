@@ -24,6 +24,7 @@ export function cleanContext(value: unknown): ChatContext {
     name: label('name'),
     board: label('board'),
     screen: label('screen'),
+    design: label('design'),
     variant: label('variant'),
     file: inside && /^[\w./$()[\]-]{1,200}$/.test(file) ? file : undefined,
   }

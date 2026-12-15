@@ -191,6 +191,7 @@ function withContext(text: string, context: ChatContext, note: string): string {
       ? `Open project: projects/${context.project}`
       : 'No project is open. If they want a new app, create it in projects/<name>/.',
     context.board && `Open board: ${context.board}`,
+    context.design && `Selected design: ${context.design}`,
     context.screen && `Screen they are looking at: ${context.screen}`,
     context.file && `Its file: ${context.file}`,
     context.variant && `Its selected variant: ${context.variant}`,

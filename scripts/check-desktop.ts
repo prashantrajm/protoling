@@ -4,7 +4,7 @@
  */
 
 import { execFileSync } from 'node:child_process'
-import { chmod, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import electronPath from 'electron'
@@ -45,6 +45,20 @@ process.stdin.on('data', (d) => (input += d)).on('end', () => {
   say({ type: 'result', is_error: false })
 })
 `,
+)
+
+// A project with only designs, removed again at the end.
+const sketches = path.resolve('projects', 'desktop-check')
+const design = (name: string, html: string) =>
+  writeFile(path.join(sketches, 'designs', `${name}.html`), html)
+await rm(sketches, { recursive: true, force: true })
+await mkdir(path.join(sketches, 'designs'), { recursive: true })
+await writeFile(path.join(sketches, 'project.json'), '{ "name": "Sketches" }')
+await design(
+  'calm',
+  `<title>Calm</title>
+<body style="margin:0;font:600 34px system-ui;padding:80px 24px;background:#eef1ea">Calm
+<script>try { parent.document.title = 'escaped' } catch {}</script>`,
 )
 
 const app = await _electron.launch({
@@ -259,10 +273,45 @@ try {
     .waitFor()
   check('right-clicking a frame changes its variant', true)
 
+  await sidebar.getByRole('link', { name: 'Sketches' }).click()
+  await sidebar.getByRole('link', { name: 'Designs' }).click()
+  const canvas = page.locator('.react-flow__node')
+  await page.frameLocator('iframe[title="Calm"]').getByText('Calm').waitFor()
+  check(
+    'designs appear, kept apart from the page',
+    (await canvas.count()) === 1 && (await page.title()) !== 'escaped',
+  )
+  await design('bold', '<title>Bold</title><h1>Bold</h1>')
+  await page.frameLocator('iframe[title="Bold"]').getByText('Bold').waitFor()
+  check('a new design appears as it’s made', (await canvas.count()) === 2)
+  await page.waitForTimeout(700)
+
+  const box = await canvas.first().boundingBox()
+  if (!box) throw new Error('The design has no size')
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width / 2 - 60, box.y + box.height / 2 - 40, {
+    steps: 5,
+  })
+  await page.mouse.up()
+  await page.waitForTimeout(500)
+  const layout = JSON.parse(
+    await readFile(path.join(sketches, 'designs', 'layout.json'), 'utf8'),
+  ) as Record<string, { x: number; y: number }>
+  check(
+    'moving a design saves where it is',
+    layout.calm.x < 0 && layout.calm.y < 0 && 'bold' in layout,
+  )
+  check(
+    'chat knows which design is selected',
+    await chat.getByText('Calm', { exact: true }).isVisible(),
+  )
+  await shoot('designs')
+
   await menuClick('theme-dark')
   await page.waitForTimeout(300)
   check('dark theme matches too', await themesAgree())
-  await shoot('board-dark')
+  await shoot('designs-dark')
   await sidebar.getByRole('link', { name: 'Orbit' }).click()
   await shoot('project-dark')
   await page.getByRole('button', { name: 'Settings' }).click()
@@ -287,4 +336,5 @@ try {
 } finally {
   await app.close()
   await rm(userData, { recursive: true, force: true })
+  await rm(sketches, { recursive: true, force: true })
 }
