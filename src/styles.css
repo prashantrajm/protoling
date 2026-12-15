@@ -188,19 +188,6 @@ body {
   animation-play-state: paused !important;
 }
 
-/* Shiki dual themes: colours come from CSS variables so the theme switch is instant. */
-.pl-code pre {
-  /* biome-ignore lint/complexity/noImportantStyles: Shiki sets an inline background */
-  background: transparent !important;
-  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
-}
-.pl-code span {
-  color: var(--shiki-light);
-}
-.dark .pl-code span {
-  color: var(--shiki-dark);
-}
-
 /* Dotted surface behind thumbnails, matching React Flow's background on boards. */
 .pl-dots {
   background-image: radial-gradient(var(--canvas-dot) 1px, transparent 1px);
